@@ -1,10 +1,9 @@
 {
-  "name": "Nur PlayZ - Gaming &amp;amp; Esports Hub",
+  "name": "Nur PlayZ - Gaming & Esports Hub",
   "short_name": "Nur PlayZ",
   "description": "Official gaming and esports hub for Nur PlayZ.",
-  "start_url": "https://nurislam-glitch.github.io/Nur-PlayZ/",
-  "scope": "https://nurislam-glitch.github.io/Nur-PlayZ/",
-  "id": "https://nurislam-glitch.github.io/Nur-PlayZ/",
+  "start_url": "./",
+  "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
   "background_color": "#0f172a",
@@ -16,48 +15,27 @@
   ],
   "icons": [
     {
-      "src": "https://nurislam-glitch.github.io/Nur-PlayZ/icon-192.png",
+      "src": "./icon-192.png",
       "sizes": "192x192",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "https://nurislam-glitch.github.io/Nur-PlayZ/icon-512.png",
+      "src": "./icon-512.png",
       "sizes": "512x512",
       "type": "image/png",
-      "purpose": "any"
-    },
-    {
-      "src": "https://nurislam-glitch.github.io/Nur-PlayZ/icon-512.png",
-      "sizes": "512x512",
-      "type": "image/png",
-      "purpose": "maskable"
-    }
-  ],
-  "screenshots": [
-    {
-      "src": "https://nurislam-glitch.github.io/Nur-PlayZ/screenshot-mobile.png",
-      "sizes": "720x1280",
-      "type": "image/png",
-      "form_factor": "narrow",
-      "label": "Nur PlayZ Mobile Home"
-    },
-    {
-      "src": "https://nurislam-glitch.github.io/Nur-PlayZ/screenshot-desktop.png",
-      "sizes": "1280x720",
-      "type": "image/png",
-      "form_factor": "wide",
-      "label": "Nur PlayZ Desktop View"
+      "purpose": "any maskable"
     }
   ],
   "shortcuts": [
     {
       "name": "Tournaments",
       "short_name": "Tournaments",
-      "url": "https://nurislam-glitch.github.io/Nur-PlayZ/#tournaments",
+      "description": "View and join Nur PlayZ tournaments",
+      "url": "./#tournaments",
       "icons": [
         {
-          "src": "https://nurislam-glitch.github.io/Nur-PlayZ/icon-192.png",
+          "src": "./icon-192.png",
           "sizes": "192x192",
           "type": "image/png"
         }
