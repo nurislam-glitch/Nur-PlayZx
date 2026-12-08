@@ -1,5 +1,5 @@
 {
-  "name": "Nur PlayZ - Gaming &amp; Esports Hub",
+  "name": "Nur PlayZ - Gaming &amp;amp; Esports Hub",
   "short_name": "Nur PlayZ",
   "description": "Official gaming and esports hub for Nur PlayZ.",
   "start_url": "https://nurislam-glitch.github.io/Nur-PlayZ/",
@@ -8,7 +8,7 @@
   "display": "standalone",
   "orientation": "portrait",
   "background_color": "#0f172a",
-  "theme_color": "#0f172a",
+  "theme_color": "#6200ee",
   "categories": [
     "games",
     "entertainment",
