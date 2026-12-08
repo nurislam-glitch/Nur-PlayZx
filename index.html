@@ -4,6 +4,8 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Nur PlayZ — Official Esports & Creator Hub</title>
+  <meta name="theme-color" content="#6200ee" />
+  <link rel="manifest" href="./manifest.json" />
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -1108,7 +1110,6 @@
       showToast('Uploading image...');
       const compressedDataUrl = await compressImageToDataUrl(file, targetInputId === 'setLogoUrl' ? 400 : 900, 0.82);
 
-      // Try Supabase Storage bucket 'media' first; fallback cleanly to compressed data URL stored in Supabase DB
       if (supabaseClient) {
         try {
           const fileName = `img_${Date.now()}_${Math.random().toString(36).slice(2, 7)}.jpg`;
@@ -1163,7 +1164,6 @@
       document.getElementById('heroLogo').src = logoSrc;
       document.getElementById('drawerLogo').src = logoSrc;
 
-      // Hero Banner Image
       const bannerWrap = document.getElementById('heroBannerWrapper');
       const bannerImg = document.getElementById('heroBannerImg');
       if (cfg.banner_url) {
@@ -1177,7 +1177,6 @@
       document.getElementById('heroTitleDisplay').textContent = cfg.hero_title || `Welcome to ${brand} Official Hub`;
       document.getElementById('heroDescDisplay').textContent = cfg.hero_desc || '';
 
-      // Announcement Bar
       const annBar = document.getElementById('globalAnnouncementBar');
       const annText = document.getElementById('globalAnnouncementText');
       if (cfg.announcement && cfg.announcement.trim()) {
@@ -1187,7 +1186,6 @@
         annBar.classList.add('hidden');
       }
 
-      // UPI & Promo Fee
       const upi = cfg.upi_id || 'nurplayz@upi';
       const fee = cfg.promo_fee || 99;
       document.querySelectorAll('.promo-upi-text').forEach(el => el.textContent = upi);
@@ -1268,7 +1266,6 @@
       const tabs = getStore('np_tabs_config', DEFAULT_TABS);
       const visibleTabs = tabs.filter(t => t.visible !== false);
 
-      // Render top horizontal tab bar
       const nav = document.getElementById('mainTabsBar');
       nav.innerHTML = visibleTabs.map(t => {
         const isActive = t.id === currentActiveTab;
@@ -1278,7 +1275,6 @@
         return `<button onclick="switchTab('${t.id}')" data-tab="${t.id}" class="${cls}">${t.label}</button>`;
       }).join('');
 
-      // Render matching Sidebar Navigation buttons
       const drawerList = document.getElementById('drawerDynamicTabsList');
       drawerList.innerHTML = visibleTabs.map(t => {
         const isActive = t.id === currentActiveTab;
@@ -1288,7 +1284,6 @@
         return `<button onclick="switchTab('${t.id}'); closeDrawer();" class="${cls}"><span>${t.icon || '📌'}</span><span>${t.label}</span></button>`;
       }).join('');
 
-      // Render custom tab panes
       const customTabs = tabs.filter(t => t.custom);
       document.getElementById('customTabsContainer').innerHTML = customTabs.map(t => `
         <div id="tab-${t.id}" class="tab-pane ${currentActiveTab === t.id ? 'active' : ''} space-y-3">
@@ -2354,7 +2349,7 @@
       }
     }
 
-    // PROMOTIONS & CLOUD CAROUSEL (Dedicated carousel_promos table + fallback sync)
+    // PROMOTIONS & CLOUD CAROUSEL
     async function saveCarouselCardsList(carousel) {
       setStore('np_carousel_promos', carousel);
       localStorage.setItem('np_carousel_updated_at', String(Date.now()));
@@ -2549,7 +2544,6 @@
           showToast('⚠️ ' + decodeURIComponent(errMsg));
         }
 
-        // Handle PKCE code exchange if ?code= is present
         const urlObj = new URL(window.location.href);
         const authCode = urlObj.searchParams.get('code');
         if (authCode && typeof supabaseClient.auth.exchangeCodeForSession === 'function') {
@@ -2733,7 +2727,6 @@
           const localCards = getStore('np_carousel_promos', []);
           const mergedMap = new Map();
           carouselRes.data.forEach(item => mergedMap.set(item.id, item));
-          // Keep any local card added recently if not yet in cloud response
           localCards.forEach(item => {
             if (!mergedMap.has(item.id)) mergedMap.set(item.id, item);
           });
