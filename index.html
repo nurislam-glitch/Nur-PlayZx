@@ -1,0 +1,2918 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Nur PlayZ — Official Esports & Creator Hub</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-dark: #070b14;
+      --card-bg: #0f172a;
+      --border-subtle: rgba(255, 255, 255, 0.08);
+      --accent-blue: #38bdf8;
+      --accent-red: #ef4444;
+      --accent-gold: #facc15;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background-color: var(--bg-dark);
+      color: #f8fafc;
+      overflow-x: hidden;
+      scroll-behavior: smooth;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .smooth-gpu {
+      will-change: transform, opacity;
+      transform: translateZ(0);
+      backface-visibility: hidden;
+    }
+
+    .modal-backdrop {
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+    }
+    .modal-backdrop.active {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .modal-sheet {
+      transform: translate3d(0, 22px, 0) scale(0.97);
+      opacity: 0;
+      transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease;
+    }
+    .modal-backdrop.active .modal-sheet {
+      transform: translate3d(0, 0, 0) scale(1);
+      opacity: 1;
+    }
+
+    .drawer-panel {
+      transform: translate3d(-100%, 0, 0);
+      transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .drawer-backdrop.active .drawer-panel {
+      transform: translate3d(0, 0, 0);
+    }
+
+    .tab-pane {
+      display: none;
+      opacity: 0;
+      transform: translate3d(0, 8px, 0);
+    }
+    .tab-pane.active {
+      display: block;
+      animation: tabFadeIn 0.22s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    @keyframes tabFadeIn {
+      from { opacity: 0; transform: translate3d(0, 8px, 0); }
+      to { opacity: 1; transform: translate3d(0, 0, 0); }
+    }
+
+    .btn-press {
+      transition: transform 0.1s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.15s ease, opacity 0.15s ease;
+    }
+    .btn-press:active { transform: scale(0.95); }
+
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+    .hero-card {
+      background: radial-gradient(circle at 50% 0%, rgba(56, 189, 248, 0.16) 0%, rgba(15, 23, 42, 0.95) 65%), #0c1322;
+      border: 1px solid rgba(56, 189, 248, 0.18);
+    }
+
+    #toast {
+      transform: translate3d(-50%, 24px, 0);
+      opacity: 0;
+      pointer-events: none;
+      transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease;
+    }
+    #toast.show { transform: translate3d(-50%, 0, 0); opacity: 1; }
+  </style>
+</head>
+<body class="min-h-screen pb-24 select-none">
+
+  <!-- TOP HEADER BAR -->
+  <header class="sticky top-0 z-40 bg-[#070b14]/92 backdrop-blur-md border-b border-white/10 px-3.5 py-2.5 flex items-center justify-between smooth-gpu">
+    <div class="flex items-center gap-2.5 min-w-0">
+      <button onclick="openDrawer()" aria-label="Menu" class="btn-press w-9 h-9 rounded-xl bg-white/5 border border-white/10 flex items-center justify-center text-slate-200 shrink-0">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"/>
+        </svg>
+      </button>
+
+      <div class="flex items-center gap-2.5 min-w-0">
+        <img id="headerLogo" src="https://ui-avatars.com/api/?name=NP&background=0ea5e9&color=fff&bold=true&size=128" alt="Nur PlayZ" class="w-9 h-9 rounded-xl object-cover border border-sky-400/40 shrink-0 shadow-md">
+        <div class="truncate">
+          <div class="flex items-center gap-1">
+            <span id="headerBrandName" class="font-extrabold text-[15px] tracking-tight text-white truncate">Nur PlayZ</span>
+            <svg class="w-3.5 h-3.5 text-sky-400 shrink-0" viewBox="0 0 24 24" fill="currentColor">
+              <path d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
+            </svg>
+          </div>
+          <p id="headerTagline" class="text-[10px] text-slate-400 font-medium truncate">Official Gaming Arena</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Right Controls -->
+    <div class="flex items-center gap-2 shrink-0">
+      <button onclick="handleBellClick()" id="bellBtn" title="Live Alerts & Admin Notifications" class="btn-press w-9 h-9 rounded-xl bg-white/5 border border-white/10 flex items-center justify-center text-slate-300 relative">
+        <svg id="bellIconOn" class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/>
+        </svg>
+        <svg id="bellIconOff" class="hidden w-4 h-4 text-rose-400" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M13.73 21a2 2 0 01-3.46 0M18.63 13A17.89 17.89 0 0118 8M6.26 6.26A5.86 5.86 0 006 8c0 7-3 9-3 9h14M18 8a6 6 0 00-9.33-5M1 1l22 22"/>
+        </svg>
+        <span id="adminAlertDot" class="hidden -top-1 -right-1 absolute w-4 h-4 rounded-full bg-rose-500 text-white text-[9px] font-black flex items-center justify-center shadow">!</span>
+      </button>
+
+      <button onclick="openAuthModal()" id="authBtn" class="btn-press px-3 py-2 rounded-xl bg-sky-500/15 border border-sky-400/30 text-sky-300 text-xs font-semibold flex items-center gap-1.5 max-w-[125px]">
+        <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/>
+        </svg>
+        <span id="authBtnText" class="truncate">Sign In</span>
+      </button>
+
+      <button onclick="openAdminModal()" id="adminGearBtn" class="hidden btn-press w-9 h-9 rounded-xl bg-amber-500/15 border border-amber-400/40 flex items-center justify-center text-amber-300 relative">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/>
+          <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
+        </svg>
+        <span id="adminGearBadge" class="hidden -top-1 -right-1 absolute px-1 min-w-[16px] h-4 rounded-full bg-rose-500 text-white text-[9px] font-black flex items-center justify-center">0</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- MAIN CONTAINER -->
+  <main class="max-w-xl mx-auto px-3.5 pt-3.5 space-y-4">
+
+    <!-- OPTIONAL CLOUD ANNOUNCEMENT / MAINTENANCE BAR (Controlled from Admin App Settings) -->
+    <div id="globalAnnouncementBar" class="hidden rounded-2xl bg-sky-500/15 border border-sky-400/35 px-3.5 py-2.5 flex items-center gap-2 text-xs text-sky-200 font-semibold">
+      <span>📢</span>
+      <p id="globalAnnouncementText" class="truncate"></p>
+    </div>
+
+    <!-- ADMIN LIVE ACTIVITY ALERT BANNER -->
+    <div id="adminActivityBanner" class="hidden rounded-2xl bg-gradient-to-r from-amber-500/20 via-rose-500/15 to-sky-500/20 border border-amber-400/40 p-3 flex items-center justify-between gap-2">
+      <div class="min-w-0">
+        <p class="text-[10px] font-black uppercase tracking-wider text-amber-300">🔔 Admin Alert</p>
+        <p id="adminActivityText" class="text-xs font-bold text-white truncate">New activity received!</p>
+      </div>
+      <button onclick="openAdminModal()" class="btn-press shrink-0 px-3 py-1.5 rounded-xl bg-amber-400 text-slate-950 font-extrabold text-[11px]">Open Panel</button>
+    </div>
+
+    <!-- CENTERED WELCOME HERO CARD (With Cloud Banner Image Support!) -->
+    <section id="heroCardSection" class="hero-card rounded-2xl overflow-hidden relative shadow-xl smooth-gpu">
+      <!-- Optional Cloud Hero Cover Banner -->
+      <div id="heroBannerWrapper" class="hidden relative h-32 w-full bg-slate-950">
+        <img id="heroBannerImg" src="" alt="Cover Banner" class="w-full h-full object-cover">
+        <div class="absolute inset-0 bg-gradient-to-t from-[#0c1322] via-[#0c1322]/40 to-transparent"></div>
+      </div>
+
+      <div id="heroBodyContent" class="p-5 text-center relative">
+        <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-sky-500/10 border border-sky-400/25 text-sky-300 text-[10px] font-bold tracking-wider uppercase mb-3">
+          <span class="w-1.5 h-1.5 rounded-full bg-sky-400 animate-pulse"></span>
+          <span id="heroBadgeText">Official Esports & Creator Hub</span>
+        </div>
+
+        <div class="flex justify-center mb-3">
+          <div class="relative">
+            <img id="heroLogo" src="https://ui-avatars.com/api/?name=Nur+PlayZ&background=0284c7&color=fff&bold=true&size=256" alt="Nur PlayZ Logo" class="w-20 h-20 rounded-2xl object-cover border-2 border-sky-400/50 shadow-lg shadow-sky-500/20 bg-slate-900">
+            <span class="absolute -bottom-1.5 -right-1.5 bg-emerald-500 text-slate-950 text-[9px] font-black px-1.5 py-0.5 rounded-md border border-slate-900">PRO</span>
+          </div>
+        </div>
+
+        <h1 id="heroTitleDisplay" class="text-xl sm:text-2xl font-black tracking-tight text-white leading-snug">
+          Welcome to <span class="text-sky-400">Nur PlayZ</span> Official Hub
+        </h1>
+        <p id="heroDescDisplay" class="text-xs sm:text-sm text-slate-300/90 mt-1.5 max-w-md mx-auto leading-relaxed">
+          Watch live streams with real-time chat, explore videos & shorts, register for tournaments, and shop official gaming gear.
+        </p>
+
+        <div class="mt-4 flex flex-wrap items-center justify-center gap-2.5">
+          <button onclick="toggleFollow()" id="heroFollowBtn" class="btn-press px-4 py-2.5 rounded-xl bg-emerald-500 text-slate-950 font-bold text-xs flex items-center gap-1.5 shadow-lg shadow-emerald-500/20">
+            <span id="followIcon">➕</span>
+            <span id="followText">Follow</span>
+            <span id="followerBadge" class="ml-0.5 px-1.5 py-0.5 rounded-md bg-black/15 text-[10px] font-extrabold">1.2K</span>
+          </button>
+
+          <button onclick="switchTab('live')" class="btn-press px-4 py-2.5 rounded-xl bg-rose-500 hover:bg-rose-600 text-white font-bold text-xs flex items-center gap-1.5 shadow-lg shadow-rose-500/25">
+            <span class="w-2 h-2 rounded-full bg-white animate-ping"></span>
+            Watch Live
+          </button>
+
+          <button onclick="switchTab('tournaments')" class="btn-press px-4 py-2.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-bold text-xs flex items-center gap-1.5 shadow-lg shadow-sky-500/25">
+            🏆 Join Tournament
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- PROMOTION SECTION -->
+    <section id="promoSectionBlock" class="rounded-2xl bg-[#0f172a] border border-amber-400/25 p-3.5 space-y-3 smooth-gpu">
+      <div class="flex items-center justify-between gap-2 bg-slate-900/90 border border-white/10 rounded-xl px-3 py-2">
+        <div class="min-w-0">
+          <p class="text-[11px] font-extrabold text-amber-300 truncate">★ Promote Your Channel / Brand (<span id="promoFeeLabel">₹99</span>/mo)</p>
+          <p class="text-[10px] text-slate-400 truncate">Slide right to browse featured partners →</p>
+        </div>
+        <button onclick="openPromoApplyModal()" class="btn-press shrink-0 px-2.5 py-1.5 rounded-lg bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold text-[11px]">
+          Apply
+        </button>
+      </div>
+
+      <div id="featuredPromoCarousel" class="flex gap-3 overflow-x-auto no-scrollbar snap-x snap-mandatory pb-1"></div>
+    </section>
+
+    <!-- DYNAMIC NAVIGATION TABS (Editable / Addable / Removable from Admin Panel!) -->
+    <nav id="mainTabsBar" class="flex items-center gap-2 overflow-x-auto no-scrollbar py-1 sticky top-[57px] z-30 bg-[#070b14]/95 backdrop-blur-md"></nav>
+
+    <!-- TAB 1: HOME -->
+    <div id="tab-home" class="tab-pane active space-y-5">
+      <div class="space-y-2">
+        <div class="flex items-center justify-between">
+          <h2 class="text-sm font-extrabold text-white flex items-center gap-2">
+            <span class="w-2 h-2 rounded-full bg-rose-500 animate-ping"></span>
+            Live Stream
+          </h2>
+          <button onclick="switchTab('live')" class="text-xs font-semibold text-rose-400 hover:underline">Live & Chat →</button>
+        </div>
+        <div class="rounded-2xl bg-[#0f172a] border border-white/10 p-3 flex items-center justify-between gap-3">
+          <div class="min-w-0">
+            <p id="homeLiveTitle" class="text-xs sm:text-sm font-bold text-white truncate">Nur PlayZ Official Live Stream</p>
+            <p class="text-[11px] text-slate-400">Watch stream & chat with players live</p>
+          </div>
+          <button onclick="switchTab('live')" class="btn-press shrink-0 px-3.5 py-2 rounded-xl bg-rose-600 text-white font-bold text-xs">Watch</button>
+        </div>
+      </div>
+
+      <div class="space-y-2.5">
+        <div class="flex items-center justify-between">
+          <h2 class="text-sm font-extrabold text-white flex items-center gap-2">
+            <span class="w-1 h-4 rounded-full bg-sky-400"></span>
+            Latest Videos
+          </h2>
+          <button onclick="switchTab('videos')" class="text-xs font-semibold text-sky-400 hover:underline">View All →</button>
+        </div>
+        <div id="homeVideoGrid" class="grid grid-cols-1 gap-3"></div>
+      </div>
+
+      <div class="space-y-2.5">
+        <div class="flex items-center justify-between">
+          <h2 class="text-sm font-extrabold text-white flex items-center gap-2">
+            <span class="w-1 h-4 rounded-full bg-rose-500"></span>
+            Trending Shorts
+          </h2>
+          <button onclick="switchTab('shorts')" class="text-xs font-semibold text-rose-400 hover:underline">All Shorts →</button>
+        </div>
+        <div id="homeShortsGrid" class="grid grid-cols-2 gap-3"></div>
+      </div>
+
+      <div class="space-y-2.5">
+        <div class="flex items-center justify-between">
+          <h2 class="text-sm font-extrabold text-white flex items-center gap-2">
+            <span class="w-1 h-4 rounded-full bg-amber-400"></span>
+            Tournaments
+          </h2>
+          <button onclick="switchTab('tournaments')" class="text-xs font-semibold text-amber-300 hover:underline">All Matches & Ranks →</button>
+        </div>
+        <div id="homeTournamentsGrid" class="space-y-2.5"></div>
+      </div>
+
+      <div class="space-y-2.5">
+        <div class="flex items-center justify-between">
+          <h2 class="text-sm font-extrabold text-white flex items-center gap-2">
+            <span class="w-1 h-4 rounded-full bg-emerald-400"></span>
+            Gear Store
+          </h2>
+          <button onclick="switchTab('store')" class="text-xs font-semibold text-emerald-400 hover:underline">Full Store →</button>
+        </div>
+        <div id="homeStoreGrid" class="grid grid-cols-2 gap-3"></div>
+      </div>
+
+      <div class="rounded-xl bg-[#0f172a] border border-white/10 px-3 py-2.5 flex items-center justify-between gap-2">
+        <span class="text-[11px] font-bold text-slate-400 shrink-0">Follow Us:</span>
+        <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar text-[11px] font-bold">
+          <a href="https://www.youtube.com/@NurPlayZx" target="_blank" class="btn-press px-2.5 py-1 rounded-lg bg-rose-500/15 text-rose-300 shrink-0">YouTube</a>
+          <a href="https://discord.gg/Cf5PeKTvSW" target="_blank" class="btn-press px-2.5 py-1 rounded-lg bg-indigo-500/15 text-indigo-300 shrink-0">Discord</a>
+          <a href="https://www.instagram.com/nurplayzx" target="_blank" class="btn-press px-2.5 py-1 rounded-lg bg-pink-500/15 text-pink-300 shrink-0">Instagram</a>
+          <a href="https://www.facebook.com/NurPlayZx" target="_blank" class="btn-press px-2.5 py-1 rounded-lg bg-blue-500/15 text-blue-300 shrink-0">Facebook</a>
+          <a href="https://kick.com/nurplayzx" target="_blank" class="btn-press px-2.5 py-1 rounded-lg bg-emerald-500/15 text-emerald-300 shrink-0">Kick</a>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 2: LIVE & CHAT -->
+    <div id="tab-live" class="tab-pane space-y-3">
+      <div class="rounded-2xl bg-[#0f172a] border border-white/10 overflow-hidden">
+        <div class="aspect-video bg-black relative">
+          <iframe id="livePlayerFrame" class="w-full h-full" src="" title="Nur PlayZ Live" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
+        </div>
+        <div class="p-3 flex items-center justify-between border-t border-white/10">
+          <div class="min-w-0 pr-2">
+            <h3 id="liveStreamTitle" class="text-sm font-bold text-white truncate">Nur PlayZ Official Live Stream</h3>
+            <p class="text-[11px] text-slate-400">Supabase cloud-synced community chat</p>
+          </div>
+          <a id="liveExternalBtn" href="https://www.youtube.com/@NurPlayZx/live" target="_blank" class="btn-press shrink-0 px-3 py-1.5 rounded-lg bg-rose-600 text-white text-xs font-bold">Open YT</a>
+        </div>
+      </div>
+
+      <div class="rounded-2xl bg-[#0f172a] border border-white/10 p-3 space-y-2.5">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-extrabold text-sky-400 flex items-center gap-1.5">
+            <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+            Live Arena Chat (Supabase Sync)
+          </span>
+          <button onclick="syncAllFromSupabase(true)" class="text-[10px] text-sky-400 font-bold">↻ Sync Cloud</button>
+        </div>
+        <div id="chatMessages" class="h-52 overflow-y-auto space-y-2 pr-1 text-xs"></div>
+        <form onsubmit="sendChatMessage(event)" class="flex gap-2">
+          <input id="chatInput" type="text" placeholder="Type a message..." class="flex-1 bg-slate-900 border border-white/10 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-sky-400" required>
+          <button type="submit" class="btn-press px-4 py-2 rounded-xl bg-sky-500 text-slate-950 font-bold text-xs">Send</button>
+        </form>
+      </div>
+    </div>
+
+    <!-- TAB 3: VIDEOS -->
+    <div id="tab-videos" class="tab-pane space-y-3">
+      <div class="flex items-center justify-between">
+        <h2 class="text-sm font-extrabold text-white">All Videos</h2>
+        <a href="https://www.youtube.com/@NurPlayZx/videos" target="_blank" class="text-xs font-semibold text-sky-400">YouTube Channel ↗</a>
+      </div>
+      <div id="allVideosList" class="grid grid-cols-1 gap-3"></div>
+    </div>
+
+    <!-- TAB 4: SHORTS -->
+    <div id="tab-shorts" class="tab-pane space-y-3">
+      <div class="flex items-center justify-between">
+        <h2 class="text-sm font-extrabold text-white">Esports Shorts & Clips</h2>
+        <a href="https://www.youtube.com/@NurPlayZx/shorts" target="_blank" class="text-xs font-semibold text-rose-400">More Shorts ↗</a>
+      </div>
+      <div id="allShortsGrid" class="grid grid-cols-2 gap-3"></div>
+    </div>
+
+    <!-- TAB 5: TOURNAMENTS + CHAMPION LEADERBOARD -->
+    <div id="tab-tournaments" class="tab-pane space-y-4">
+      <div class="rounded-2xl bg-gradient-to-b from-amber-500/10 to-[#0f172a] border border-amber-400/30 p-4 space-y-3">
+        <div class="flex items-center justify-between">
+          <div>
+            <h2 class="text-sm font-extrabold text-amber-300 flex items-center gap-1.5">
+              🏅 Tournament Champions Leaderboard
+            </h2>
+            <p class="text-[10px] text-slate-400">Top 1st, 2nd & 3rd winners with Tournament & UID</p>
+          </div>
+          <span class="px-2 py-0.5 rounded-full bg-amber-400/15 text-amber-300 text-[10px] font-bold">Hall of Fame</span>
+        </div>
+        <div id="tournamentLeaderboardList" class="space-y-2.5"></div>
+      </div>
+
+      <div class="space-y-3">
+        <div class="flex items-center justify-between">
+          <h2 class="text-sm font-extrabold text-white">Active Tournaments</h2>
+          <span class="text-[11px] text-emerald-400 font-bold">● Live Slots</span>
+        </div>
+        <div id="tournamentsListContainer" class="space-y-3"></div>
+      </div>
+    </div>
+
+    <!-- TAB 6: GEAR STORE -->
+    <div id="tab-store" class="tab-pane space-y-3">
+      <div class="flex items-center justify-between">
+        <h2 class="text-sm font-extrabold text-white">Official Gear & Deals</h2>
+        <span class="text-[11px] text-sky-400 font-bold">Recommended</span>
+      </div>
+      <div id="gearStoreGrid" class="grid grid-cols-2 gap-3"></div>
+    </div>
+
+    <!-- CUSTOM TABS CONTAINER (Created by Admin from App Settings!) -->
+    <div id="customTabsContainer"></div>
+  </main>
+
+  <!-- FLOATING AI HELP BUTTON -->
+  <button onclick="openAiModal()" class="btn-press fixed bottom-4 right-4 z-40 px-4 py-2.5 rounded-full bg-gradient-to-r from-sky-500 to-indigo-500 text-white font-extrabold text-xs shadow-xl shadow-sky-500/30 flex items-center gap-1.5 border border-white/20">
+    <span>🤖</span> Nur PlayZ AI
+  </button>
+
+  <!-- MODAL 1: PROMOTION DIRECT APPLY MODAL -->
+  <div id="promoApplyModal" class="modal-backdrop fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4">
+    <div class="modal-sheet w-full max-w-md rounded-3xl bg-[#0f172a] border border-amber-400/25 p-5 shadow-2xl max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between mb-3">
+        <div>
+          <h3 class="text-base font-extrabold text-white">Promote Channel / Brand</h3>
+          <p class="text-[11px] text-slate-400">Feature in carousel for <span id="promoModalFeeText" class="text-amber-300 font-bold">₹99/month</span></p>
+        </div>
+        <button onclick="closeModal('promoApplyModal')" class="btn-press w-8 h-8 rounded-full bg-white/10 text-slate-300 flex items-center justify-center font-bold">✕</button>
+      </div>
+
+      <form id="promoApplicationForm" onsubmit="submitPromoApplication(event)" class="space-y-3 text-xs">
+        <div>
+          <label class="block text-slate-300 font-semibold mb-1">Channel / Brand Name *</label>
+          <input type="text" id="promoBrandName" required placeholder="e.g. Royal Gamer YT" class="w-full bg-slate-900 border border-white/10 rounded-xl px-3 py-2.5 text-white focus:outline-none focus:border-sky-400">
+        </div>
+
+        <div>
+          <label class="block text-slate-300 font-semibold mb-1">Promotion Type *</label>
+          <select id="promoCategory" class="w-full bg-slate-900 border border-white/10 rounded-xl px-3 py-2.5 text-white focus:outline-none focus:border-sky-400">
+            <option value="YouTube Channel">YouTube Channel</option>
+            <option value="Discord Server">Discord Server</option>
+            <option value="Instagram / Social">Instagram / Social</option>
+            <option value="Gaming Brand / Store">Gaming Brand / Store</option>
+          </select>
+        </div>
+
+        <div>
+          <label class="block text-slate-300 font-semibold mb-1">Target Link (URL) *</label>
+          <input type="url" id="promoTargetUrl" required placeholder="https://youtube.com/@yourchannel" class="w-full bg-slate-900 border border-white/10 rounded-xl px-3 py-2.5 text-white focus:outline-none focus:border-sky-400">
+        </div>
+
+        <div>
+          <label class="block text-slate-300 font-semibold mb-1">Short Tagline / Description *</label>
+          <input type="text" id="promoTagline" maxlength="95" required placeholder="Subscribe for daily live custom rooms & giveaways!" class="w-full bg-slate-900 border border-white/10 rounded-xl px-3 py-2.5 text-white focus:outline-none focus:border-sky-400">
+        </div>
+
+        <div>
+          <label class="block text-slate-300 font-semibold mb-1">Banner / Thumbnail Image (URL or Mobile Upload)</label>
+          <div class="flex gap-2">
+            <input type="text" id="promoImageUrl" placeholder="Paste image link or upload →" class="flex-1 bg-slate-900 border border-white/10 rounded-xl px-3 py-2 text-white focus:outline-none focus:border-sky-400">
+            <label class="btn-press px-3 py-2 rounded-xl bg-white/10 border border-white/15 text-slate-200 font-semibold cursor-pointer shrink-0 flex items-center">
+              📁 Upload
+              <input type="file" accept="image/*" onchange="handleMobileImageUpload(event, 'promoImageUrl')" class="hidden">
+            </label>
+          </div>
+        </div>
+
+        <div class="p-3 rounded-2xl bg-amber-400/10 border border-amber-400/25 space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="font-bold text-amber-300">Fee: <span id="promoBoxFeeText">₹99</span> / Month</span>
+            <button type="button" onclick="launchPromoUpi()" class="btn-press px-3 py-1.5 rounded-lg bg-emerald-500 text-slate-950 font-extrabold text-[11px] shadow">
+              ⚡ Pay via UPI App
+            </button>
+          </div>
+          <p class="text-[11px] text-slate-300">Payee: <strong class="text-white">Nur PlayZ Esport</strong> • UPI: <strong class="promo-upi-text text-white select-all">nurplayz@upi</strong></p>
+          <input type="text" id="promoTxnId" required pattern="[0-9]{12}" maxlength="12" minlength="12" inputmode="numeric" placeholder="Enter exact 12-digit UPI UTR ID *" class="w-full bg-slate-950 border border-amber-400/30 rounded-xl px-3 py-2 text-white focus:outline-none focus:border-amber-400">
+        </div>
+
+        <div>
+          <label class="block text-slate-300 font-semibold mb-1">Your Contact (Email / WhatsApp / Discord) *</label>
+          <input type="text" id="promoContact" required placeholder="e.g. player@gmail.com or +91..." class="w-full bg-slate-900 border border-white/10 rounded-xl px-3 py-2.5 text-white focus:outline-none focus:border-sky-400">
+        </div>
+
+        <div class="flex gap-2 pt-2">
+          <button type="submit" id="promoSubmitBtn" class="btn-press flex-1 py-3 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold text-xs shadow-lg">
+            Submit Promotion ✓
+          </button>
+          <button type="button" onclick="closeModal('promoApplyModal')" class="btn-press px-4 py-3 rounded-xl bg-white/10 text-slate-200 font-bold text-xs">
+            Cancel
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL 2: DEDICATED TOURNAMENT REGISTRATION MODAL -->
+  <div id="tourneyRegModal" class="modal-backdrop fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4">
+    <div class="modal-sheet w-full max-w-md rounded-3xl bg-[#0f172a] border border-sky-400/30 p-5 shadow-2xl max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between mb-3">
+        <div>
+          <h3 id="regTourneyTitle" class="text-base font-extrabold text-white">Tournament Registration</h3>
+          <p id="regTourneySubtitle" class="text-[11px] text-sky-400 font-semibold">Mode: Squad • Entry: ₹50</p>
+        </div>
+        <button onclick="closeModal('tourneyRegModal')" class="btn-press w-8 h-8 rounded-full bg-white/10 text-slate-300 flex items-center justify-center font-bold">✕</button>
+      </div>
+
+      <form id="tourneyRegForm" onsubmit="submitTourneyRegistration(event)" class="space-y-3 text-xs">
+        <input type="hidden" id="regTourneyId">
+        <input type="hidden" id="regTourneyMode">
+        <input type="hidden" id="regTourneyFee">
+
+        <div id="teamNameWrapper">
+          <label class="block text-slate-300 font-semibold mb-1">Team / Squad Name *</label>
+          <input type="text" id="regTeamName" placeholder="e.g. Team Soul Strikers" class="w-full bg-slate-900 border border-white/10 rounded-xl px-3 py-2.5 text-white focus:outline-none focus:border-sky-400">
+        </div>
+
+        <div id="dynamicPlayersContainer" class="space-y-2.5"></div>
+
+        <div>
+          <label class="block text-slate-300 font-semibold mb-1">Leader Contact (WhatsApp / Email / Discord) *</label>
+          <input type="text" id="regContact" required placeholder="e.g. +91 9876543210 or name@gmail.com" class="w-full bg-slate-900 border border-white/10 rounded-xl px-3 py-2.5 text-white focus:outline-none focus:border-sky-400">
+        </div>
+
+        <div id="tourneyPaymentBox" class="p-3 rounded-2xl bg-sky-500/10 border border-sky-400/25 space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="font-bold text-sky-300">Entry Fee: <span id="regFeeDisplay">₹50</span></span>
+            <button type="button" id="payTourneyUpiBtn" onclick="payCurrentTourneyUpi()" class="btn-press px-3 py-1.5 rounded-lg bg-emerald-500 text-slate-950 font-extrabold text-[11px] shadow">
+              ⚡ Pay Now via UPI App
+            </button>
+          </div>
+          <p class="text-[11px] text-slate-300">Payee: <strong class="text-white">Nur PlayZ Esport</strong> • UPI: <strong class="promo-upi-text text-white select-all">nurplayz@upi</strong></p>
+          <input type="text" id="regTxnId" required pattern="[0-9]{12}" maxlength="12" minlength="12" inputmode="numeric" placeholder="Enter exact 12-digit UPI UTR / Transaction ID *" class="w-full bg-slate-950 border border-sky-400/30 rounded-xl px-3 py-2 text-white focus:outline-none focus:border-sky-400">
+          <p class="text-[10px] text-slate-400">* Must be a valid 12-digit numeric UPI Transaction ID.</p>
+        </div>
+
+        <div class="flex gap-2 pt-2">
+          <button type="submit" class="btn-press flex-1 py-3 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-extrabold text-xs shadow-lg">
+            Confirm Registration ✓
+          </button>
+          <button type="button" onclick="closeModal('tourneyRegModal')" class="btn-press px-4 py-3 rounded-xl bg-white/10 text-slate-200 font-bold text-xs">
+            Cancel
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL 3: FULL OWNER ADMIN CONTROL PANEL -->
+  <div id="adminModal" class="modal-backdrop fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-3">
+    <div class="modal-sheet w-full max-w-xl rounded-3xl bg-[#0f172a] border border-amber-400/35 p-4 sm:p-5 shadow-2xl max-h-[92vh] overflow-y-auto space-y-4">
+      <div class="flex items-center justify-between border-b border-white/10 pb-3">
+        <div>
+          <h3 class="text-base font-extrabold text-amber-300">⚙️ Nur PlayZ Owner Control Panel</h3>
+          <p class="text-[11px] text-slate-400">All settings sync to Supabase Cloud for every user</p>
+        </div>
+        <button onclick="closeModal('adminModal')" class="btn-press w-8 h-8 rounded-full bg-white/10 text-slate-300 flex items-center justify-center font-bold">✕</button>
+      </div>
+
+      <div class="flex gap-1.5 overflow-x-auto no-scrollbar pb-1 text-[11px] font-bold">
+        <button onclick="switchAdminSection('settings')" data-admin-tab="settings" class="admin-tab-btn px-3 py-1.5 rounded-lg bg-amber-400 text-slate-950 shrink-0">🛠️ App Settings & Logo</button>
+        <button onclick="switchAdminSection('tourney')" data-admin-tab="tourney" class="admin-tab-btn px-3 py-1.5 rounded-lg bg-white/10 text-slate-300 shrink-0">🏆 Tournaments & Ranks</button>
+        <button onclick="switchAdminSection('content')" data-admin-tab="content" class="admin-tab-btn px-3 py-1.5 rounded-lg bg-white/10 text-slate-300 shrink-0">🎬 Videos / Shorts / Live</button>
+        <button onclick="switchAdminSection('store')" data-admin-tab="store" class="admin-tab-btn px-3 py-1.5 rounded-lg bg-white/10 text-slate-300 shrink-0">🛍️ Gear Store</button>
+        <button onclick="switchAdminSection('promos')" data-admin-tab="promos" class="admin-tab-btn px-3 py-1.5 rounded-lg bg-white/10 text-slate-300 shrink-0">★ Promotions <span id="adminPromoCountBadge" class="ml-1 px-1.5 py-0.2 rounded-full bg-rose-500 text-white text-[9px]">0</span></button>
+      </div>
+
+      <!-- ADMIN SECTION 0: APP SETTINGS, LOGO, BANNER, DESCRIPTION & TABS MANAGER (SUPABASE SYNCED!) -->
+      <div id="admin-sec-settings" class="admin-sec space-y-4 text-xs">
+        <form onsubmit="saveCloudAppSettings(event)" class="p-3.5 rounded-2xl bg-slate-900 border border-amber-400/25 space-y-3">
+          <p class="font-extrabold text-amber-300">🌐 Global App Identity, Logo, Banner & Description (Cloud Sync)</p>
+
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="text-[10px] text-slate-400 block mb-1">App / Brand Name *</label>
+              <input type="text" id="setBrandName" required placeholder="Nur PlayZ" class="w-full bg-slate-950 border border-white/10 rounded-xl px-3 py-2 text-white">
+            </div>
+            <div>
+              <label class="text-[10px] text-slate-400 block mb-1">Header Subtitle</label>
+              <input type="text" id="setHeaderSubtitle" placeholder="Official Gaming Arena" class="w-full bg-slate-950 border border-white/10 rounded-xl px-3 py-2 text-white">
+            </div>
+          </div>
+
+          <!-- Logo Upload / URL + Remove -->
+          <div>
+            <label class="text-[10px] text-slate-400 block mb-1">App Logo (Upload from Phone or Paste URL — Syncs to all devices)</label>
+            <div class="flex gap-1.5">
+              <input type="text" id="setLogoUrl" placeholder="Logo URL or upload →" class="flex-1 bg-slate-950 border border-white/10 rounded-xl px-3 py-2 text-white">
+              <label class="btn-press px-3 py-2 rounded-xl bg-sky-500/20 text-sky-300 font-bold cursor-pointer shrink-0">
+                📁 Upload
+                <input type="file" accept="image/*" onchange="handleCloudImageUpload(event, 'setLogoUrl')" class="hidden">
+              </label>
+              <button type="button" onclick="removeAppLogo()" class="btn-press px-2.5 py-2 rounded-xl bg-rose-500/20 text-rose-300 font-bold shrink-0">Remove</button>
+            </div>
+          </div>
+
+          <!-- Hero Cover Banner Upload / URL + Remove -->
+          <div>
+            <label class="text-[10px] text-slate-400 block mb-1">Hero Cover Banner Image (Add or Remove)</label>
+            <div class="flex gap-1.5">
+              <input type="text" id="setBannerUrl" placeholder="Banner URL or upload →" class="flex-1 bg-slate-950 border border-white/10 rounded-xl px-3 py-2 text-white">
+              <label class="btn-press px-3 py-2 rounded-xl bg-sky-500/20 text-sky-300 font-bold cursor-pointer shrink-0">
+                📁 Upload
+                <input type="file" accept="image/*" onchange="handleCloudImageUpload(event, 'setBannerUrl')" class="hidden">
+              </label>
+              <button type="button" onclick="removeAppBanner()" class="btn-press px-2.5 py-2 rounded-xl bg-rose-500/20 text-rose-300 font-bold shrink-0">Remove</button>
+            </div>
+          </div>
+
+          <div>
+            <label class="text-[10px] text-slate-400 block mb-1">Hero Top Badge Text</label>
+            <input type="text" id="setHeroBadge" placeholder="Official Esports & Creator Hub" class="w-full bg-slate-950 border border-white/10 rounded-xl px-3 py-2 text-white">
+          </div>
+
+          <div>
+            <label class="text-[10px] text-slate-400 block mb-1">Welcome Headline</label>
+            <input type="text" id="setHeroTitle" placeholder="Welcome to Nur PlayZ Official Hub" class="w-full bg-slate-950 border border-white/10 rounded-xl px-3 py-2 text-white">
+          </div>
+
+          <div>
+            <label class="text-[10px] text-slate-400 block mb-1">App Description (Shown below Welcome Title)</label>
+            <textarea id="setHeroDesc" rows="2" placeholder="Watch live streams with real-time chat..." class="w-full bg-slate-950 border border-white/10 rounded-xl px-3 py-2 text-white"></textarea>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="text-[10px] text-slate-400 block mb-1">Your Payment UPI ID</label>
+              <input type="text" id="setUpiId" placeholder="nurplayz@upi" class="w-full bg-slate-950 border border-white/10 rounded-xl px-3 py-2 text-white">
+            </div>
+            <div>
+              <label class="text-[10px] text-slate-400 block mb-1">Promo Monthly Fee (₹)</label>
+              <input type="number" id="setPromoFee" value="99" min="1" class="w-full bg-slate-950 border border-white/10 rounded-xl px-3 py-2 text-white">
+            </div>
+          </div>
+
+          <div>
+            <label class="text-[10px] text-slate-400 block mb-1">Top Announcement Notice (Leave empty to hide)</label>
+            <input type="text" id="setAnnouncement" placeholder="e.g. Custom Room ID drops at 8:00 PM tonight!" class="w-full bg-slate-950 border border-white/10 rounded-xl px-3 py-2 text-white">
+          </div>
+
+          <button type="submit" id="saveAppSettingsBtn" class="btn-press w-full py-2.5 rounded-xl bg-amber-400 text-slate-950 font-extrabold shadow-lg">
+            ☁️ Save & Sync App Settings to All Phones
+          </button>
+        </form>
+
+        <!-- NAVIGATION TABS MANAGER (Rename, Show/Hide, Add Custom Tab, Delete Tab) -->
+        <div class="p-3.5 rounded-2xl bg-slate-900 border border-sky-400/25 space-y-3">
+          <p class="font-extrabold text-sky-400">📑 Navigation Tabs Manager (Rename / Hide / Add / Remove)</p>
+
+          <div id="adminTabsManageList" class="space-y-2"></div>
+
+          <form onsubmit="adminAddCustomTab(event)" class="pt-2 border-t border-white/10 space-y-2">
+            <p class="text-[11px] font-bold text-white">+ Add New Custom Tab</p>
+            <div class="grid grid-cols-2 gap-2">
+              <input type="text" id="newCustomTabLabel" required placeholder="Tab Name (e.g. Rules / Giveaways)" class="bg-slate-950 border border-white/10 rounded-xl px-3 py-2 text-white">
+              <input type="url" id="newCustomTabLink" placeholder="Optional Button Link (https://...)" class="bg-slate-950 border border-white/10 rounded-xl px-3 py-2 text-white">
+            </div>
+            <textarea id="newCustomTabContent" rows="2" required placeholder="Write content to display inside this tab..." class="w-full bg-slate-950 border border-white/10 rounded-xl px-3 py-2 text-white"></textarea>
+            <button type="submit" class="btn-press w-full py-2 rounded-xl bg-sky-500 text-slate-950 font-extrabold">+ Add Tab & Sync</button>
+          </form>
+        </div>
+      </div>
+
+      <!-- ADMIN SECTION 1: TOURNAMENTS + LEADERBOARD -->
+      <div id="admin-sec-tourney" class="admin-sec hidden space-y-4 text-xs">
+        <form onsubmit="adminCreateTournament(event)" class="p-3.5 rounded-2xl bg-slate-900 border border-white/10 space-y-2.5">
+          <p class="font-extrabold text-sky-400">+ Launch New Tournament</p>
+          <input type="text" id="newTourneyTitle" required placeholder="Tournament Title (e.g. Bermuda Solo Rush)" class="w-full bg-slate-950 border border-white/10 rounded-xl px-3 py-2 text-white">
+          <div class="grid grid-cols-3 gap-2">
+            <div>
+              <label class="text-[10px] text-slate-400">Mode *</label>
+              <select id="newTourneyMode" class="w-full bg-slate-950 border border-white/10 rounded-xl px-2.5 py-2 text-white">
+                <option value="Solo">Solo (1 Player)</option>
+                <option value="Duo">Duo (2 Players)</option>
+                <option value="Squad" selected>Squad (4 Players)</option>
+              </select>
+            </div>
+            <div>
+              <label class="text-[10px] text-slate-400">Entry Fee (₹) *</label>
+              <input type="number" id="newTourneyFee" required value="50" min="0" class="w-full bg-slate-950 border border-white/10 rounded-xl px-2.5 py-2 text-white">
+            </div>
+            <div>
+              <label class="text-[10px] text-slate-400">Total Slots *</label>
+              <input type="number" id="newTourneySlots" required value="12" min="2" class="w-full bg-slate-950 border border-white/10 rounded-xl px-2.5 py-2 text-white">
+            </div>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <input type="text" id="newTourneyPrize" required placeholder="Prize Pool (e.g. ₹1,000)" class="w-full bg-slate-950 border border-white/10 rounded-xl px-3 py-2 text-white">
+            <input type="text" id="newTourneyMap" required placeholder="Map & Time (e.g. Bermuda • 8 PM)" class="w-full bg-slate-950 border border-white/10 rounded-xl px-3 py-2 text-white">
+          </div>
+          <button type="submit" class="btn-press w-full py-2.5 rounded-xl bg-sky-500 text-slate-950 font-extrabold">Publish Tournament</button>
+        </form>
+
+        <form onsubmit="adminSaveLeaderboardEntry(event)" class="p-3.5 rounded-2xl bg-slate-900 border border-amber-400/30 space-y-2.5">
+          <p id="lbFormHeading" class="font-extrabold text-amber-300">🏅 Add / Edit Leaderboard Winner (1st / 2nd / 3rd)</p>
+          <input type="hidden" id="editLbId">
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="text-[10px] text-slate-400">Rank *</label>
+              <select id="lbRankSelect" class="w-full bg-slate-950 border border-white/10 rounded-xl px-2.5 py-2 text-white">
+                <option value="1">1st Place 🥇</option>
+                <option value="2">2nd Place 🥈</option>
+                <option value="3">3rd Place 🥉</option>
+              </select>
+            </div>
+            <div>
+              <label class="text-[10px] text-slate-400">Tournament Name *</label>
+              <input type="text" id="lbTourneyInput" required placeholder="e.g. Weekend Squad Clash" class="w-full bg-slate-950 border border-white/10 rounded-xl px-2.5 py-2 text-white">
+            </div>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <input type="text" id="lbPlayerNameInput" required placeholder="Player / Team Name *" class="bg-slate-950 border border-white/10 rounded-xl px-3 py-2 text-white">
+            <input type="text" id="lbPlayerUidInput" required placeholder="Player UID *" class="bg-slate-950 border border-white/10 rounded-xl px-3 py-2 text-white">
+          </div>
+          <div class="flex gap-2">
+            <input type="text" id="lbPhotoInput" placeholder="Profile Photo URL or upload →" class="flex-1 bg-slate-950 border border-white/10 rounded-xl px-3 py-2 text-white">
+            <label class="btn-press px-3 py-2 rounded-xl bg-white/10 text-slate-200 font-semibold cursor-pointer shrink-0">
+              📷 Photo
+              <input type="file" accept="image/*" onchange="handleCloudImageUpload(event, 'lbPhotoInput')" class="hidden">
+            </label>
+          </div>
+          <div class="flex gap-2">
+            <button type="submit" class="btn-press flex-1 py-2.5 rounded-xl bg-amber-400 text-slate-950 font-extrabold">Save Leaderboard Entry</button>
+            <button type="button" onclick="resetLeaderboardForm()" class="btn-press px-3 py-2.5 rounded-xl bg-white/10 text-slate-300 font-bold">Reset</button>
+          </div>
+        </form>
+
+        <div class="space-y-2">
+          <p class="font-extrabold text-amber-300">Manage Leaderboard Entries (Edit / Remove)</p>
+          <div id="adminLeaderboardManageList" class="space-y-2"></div>
+        </div>
+
+        <div class="space-y-2">
+          <p class="font-extrabold text-white">Manage Tournaments (Delete)</p>
+          <div id="adminTourneyManageList" class="space-y-2"></div>
+        </div>
+
+        <div class="space-y-2">
+          <div class="flex items-center justify-between">
+            <p class="font-extrabold text-emerald-400">Submitted Player Registrations</p>
+            <button onclick="clearAllTourneyRegs()" class="text-[10px] text-rose-400 font-bold">Clear All</button>
+          </div>
+          <div id="adminTourneyRegistrationsList" class="space-y-2"></div>
+        </div>
+      </div>
+
+      <!-- ADMIN SECTION 2: VIDEOS, SHORTS, LIVE STREAM & CHAT -->
+      <div id="admin-sec-content" class="admin-sec hidden space-y-4 text-xs">
+        <div class="p-3.5 rounded-2xl bg-slate-900 border border-white/10 space-y-2">
+          <p class="font-extrabold text-rose-400">🔴 Live Stream & Chat Control</p>
+          <input type="text" id="adminLiveTitle" placeholder="Live Stream Title" class="w-full bg-slate-950 border border-white/10 rounded-xl px-3 py-2 text-white">
+          <input type="url" id="adminLiveUrl" placeholder="YouTube Live Video URL or Embed Link" class="w-full bg-slate-950 border border-white/10 rounded-xl px-3 py-2 text-white">
+          <div class="flex gap-2">
+            <button onclick="saveAdminLiveStream()" class="btn-press flex-1 py-2 rounded-xl bg-rose-500 text-white font-bold">Update Live</button>
+            <button onclick="clearLiveChat()" class="btn-press px-3 py-2 rounded-xl bg-white/10 text-slate-300 font-bold">Clear Chat</button>
+          </div>
+        </div>
+
+        <form onsubmit="adminSaveMediaItem(event)" class="p-3.5 rounded-2xl bg-slate-900 border border-white/10 space-y-2.5">
+          <p id="mediaFormHeading" class="font-extrabold text-sky-400">+ Add Video or Short</p>
+          <input type="hidden" id="editMediaId">
+          <div class="grid grid-cols-2 gap-2">
+            <select id="mediaTypeSelect" class="bg-slate-950 border border-white/10 rounded-xl px-3 py-2 text-white">
+              <option value="video">Standard Video</option>
+              <option value="short">YouTube Short</option>
+            </select>
+            <input type="text" id="mediaTitleInput" required placeholder="Video / Short Title *" class="bg-slate-950 border border-white/10 rounded-xl px-3 py-2 text-white">
+          </div>
+          <input type="url" id="mediaLinkInput" required placeholder="YouTube Link (https://youtu.be/... or /shorts/...)" class="w-full bg-slate-950 border border-white/10 rounded-xl px-3 py-2 text-white">
+          <div class="flex gap-2">
+            <input type="text" id="mediaThumbInput" placeholder="Thumbnail URL (Optional — auto-fetches from YT)" class="flex-1 bg-slate-950 border border-white/10 rounded-xl px-3 py-2 text-white">
+            <label class="btn-press px-3 py-2 rounded-xl bg-white/10 text-slate-200 font-semibold cursor-pointer shrink-0">
+              📁
+              <input type="file" accept="image/*" onchange="handleCloudImageUpload(event, 'mediaThumbInput')" class="hidden">
+            </label>
+          </div>
+          <div class="flex gap-2">
+            <button type="submit" class="btn-press flex-1 py-2.5 rounded-xl bg-sky-500 text-slate-950 font-extrabold">Save Item</button>
+            <button type="button" onclick="resetMediaForm()" class="btn-press px-3 py-2.5 rounded-xl bg-white/10 text-slate-300 font-bold">Reset</button>
+          </div>
+        </form>
+
+        <div class="space-y-2">
+          <p class="font-extrabold text-white">Manage Uploaded Videos & Shorts</p>
+          <div id="adminMediaManageList" class="space-y-2"></div>
+        </div>
+      </div>
+
+      <!-- ADMIN SECTION 3: GEAR STORE CUSTOMIZER -->
+      <div id="admin-sec-store" class="admin-sec hidden space-y-4 text-xs">
+        <form onsubmit="adminSaveGearItem(event)" class="p-3.5 rounded-2xl bg-slate-900 border border-sky-400/20 space-y-2.5">
+          <p id="gearFormHeading" class="font-extrabold text-sky-400">+ Add / Edit Gear Store Item</p>
+          <input type="hidden" id="editGearId">
+          <div class="grid grid-cols-2 gap-2">
+            <input type="text" id="gearNameInput" required placeholder="Product Name (e.g. Gaming Headset) *" class="bg-slate-950 border border-white/10 rounded-xl px-3 py-2 text-white">
+            <input type="text" id="gearPriceTagInput" required placeholder="Price or Tag (e.g. ₹499 / Best Deal) *" class="bg-slate-950 border border-white/10 rounded-xl px-3 py-2 text-white">
+          </div>
+          <input type="url" id="gearUrlInput" required placeholder="Product / Affiliate Buy Link (https://...) *" class="w-full bg-slate-950 border border-white/10 rounded-xl px-3 py-2 text-white">
+          <div class="flex gap-2">
+            <input type="text" id="gearImgInput" placeholder="Product Image URL or upload →" class="flex-1 bg-slate-950 border border-white/10 rounded-xl px-3 py-2 text-white">
+            <label class="btn-press px-3 py-2 rounded-xl bg-white/10 text-slate-200 font-semibold cursor-pointer shrink-0">
+              📁 Upload
+              <input type="file" accept="image/*" onchange="handleCloudImageUpload(event, 'gearImgInput')" class="hidden">
+            </label>
+          </div>
+          <div class="flex gap-2">
+            <button type="submit" class="btn-press flex-1 py-2.5 rounded-xl bg-sky-500 text-slate-950 font-extrabold">Save Store Product</button>
+            <button type="button" onclick="resetGearForm()" class="btn-press px-3 py-2.5 rounded-xl bg-white/10 text-slate-300 font-bold">Reset</button>
+          </div>
+        </form>
+
+        <div class="space-y-2">
+          <p class="font-extrabold text-white">Manage Gear Store Products</p>
+          <div id="adminGearManageList" class="space-y-2"></div>
+        </div>
+      </div>
+
+      <!-- ADMIN SECTION 4: PROMOTIONS -->
+      <div id="admin-sec-promos" class="admin-sec hidden space-y-4 text-xs">
+        <form onsubmit="adminAddCarouselPromo(event)" class="p-3.5 rounded-2xl bg-slate-900 border border-amber-400/25 space-y-2.5">
+          <p class="font-extrabold text-amber-300">+ Add Slide Card to Promotion Carousel (3, 4, 5+)</p>
+          <input type="text" id="manualPromoTitle" required placeholder="Partner / Channel Title *" class="w-full bg-slate-950 border border-white/10 rounded-xl px-3 py-2 text-white">
+          <input type="url" id="manualPromoUrl" required placeholder="Target Link (https://...) *" class="w-full bg-slate-950 border border-white/10 rounded-xl px-3 py-2 text-white">
+          <input type="text" id="manualPromoDesc" required placeholder="Short Description / Text *" class="w-full bg-slate-950 border border-white/10 rounded-xl px-3 py-2 text-white">
+          <div class="flex gap-2">
+            <input type="text" id="manualPromoImg" oninput="updateManualPromoPreview()" placeholder="Thumbnail Image URL or upload →" class="flex-1 bg-slate-950 border border-white/10 rounded-xl px-3 py-2 text-white">
+            <label class="btn-press px-3 py-2 rounded-xl bg-white/10 text-slate-200 font-semibold cursor-pointer shrink-0 flex items-center">
+              📁 Upload
+              <input type="file" accept="image/*" onchange="handleCloudImageUpload(event, 'manualPromoImg')" class="hidden">
+            </label>
+          </div>
+          <div id="manualPromoPreviewWrap" class="hidden rounded-xl overflow-hidden border border-white/10 bg-slate-950 h-24 relative">
+            <img id="manualPromoPreviewImg" src="" alt="Preview" class="w-full h-full object-cover">
+            <span class="absolute bottom-1 right-1 px-2 py-0.5 rounded bg-black/70 text-[9px] text-emerald-300 font-bold">✓ Thumbnail Ready</span>
+          </div>
+          <button type="submit" class="btn-press w-full py-2 rounded-xl bg-amber-400 text-slate-950 font-extrabold">Add Card to Carousel</button>
+        </form>
+
+        <div class="space-y-2">
+          <p class="font-extrabold text-white">Active Carousel Cards (Remove Any)</p>
+          <div id="adminCarouselCardsList" class="space-y-2"></div>
+        </div>
+
+        <div class="space-y-2">
+          <div class="flex items-center justify-between">
+            <h4 class="font-extrabold text-amber-300">User Submitted Promotion Applications</h4>
+            <button onclick="syncAllFromSupabase(true)" class="text-sky-400 font-semibold">↻ Refresh Cloud</button>
+          </div>
+          <div id="adminApplicationsList" class="space-y-2"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 4: AUTHENTICATION -->
+  <div id="authModal" class="modal-backdrop fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4">
+    <div class="modal-sheet w-full max-w-sm rounded-3xl bg-[#0f172a] border border-white/15 p-5 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-extrabold text-white">Account Sign In</h3>
+        <button onclick="closeModal('authModal')" class="btn-press w-8 h-8 rounded-full bg-white/10 text-slate-300 flex items-center justify-center font-bold">✕</button>
+      </div>
+
+      <div id="loggedInUserBox" class="hidden space-y-3 text-xs">
+        <div class="p-3 rounded-2xl bg-white/5 border border-white/10">
+          <p class="text-slate-400">Signed in as</p>
+          <p id="loggedUserEmail" class="font-bold text-white text-sm mt-0.5"></p>
+        </div>
+        <button onclick="signOutUser()" class="btn-press w-full py-2.5 rounded-xl bg-rose-500/20 border border-rose-500/40 text-rose-300 font-bold">Sign Out</button>
+      </div>
+
+      <div id="loginFormBox" class="space-y-3 text-xs">
+        <form onsubmit="signInWithEmail(event)" class="space-y-2.5">
+          <input type="email" id="loginEmail" required placeholder="Enter your email address" class="w-full bg-slate-900 border border-white/10 rounded-xl px-3 py-2.5 text-white focus:outline-none focus:border-sky-400">
+          <input type="password" id="loginPassword" required placeholder="Password" class="w-full bg-slate-900 border border-white/10 rounded-xl px-3 py-2.5 text-white focus:outline-none focus:border-sky-400">
+          <button type="submit" class="btn-press w-full py-2.5 rounded-xl bg-sky-500 text-slate-950 font-extrabold">Sign In / Register</button>
+        </form>
+
+        <div class="grid grid-cols-3 gap-2 pt-1">
+          <button onclick="oauthLogin('google')" class="btn-press py-2 rounded-xl bg-white/10 hover:bg-white/15 text-white font-semibold">Google</button>
+          <button onclick="oauthLogin('discord')" class="btn-press py-2 rounded-xl bg-indigo-500/20 border border-indigo-500/30 text-indigo-300 font-semibold">Discord</button>
+          <button onclick="oauthLogin('facebook')" class="btn-press py-2 rounded-xl bg-blue-500/20 border border-blue-500/30 text-blue-300 font-semibold">Facebook</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 5: ADVANCED SMART AI ASSISTANT -->
+  <div id="aiModal" class="modal-backdrop fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4">
+    <div class="modal-sheet w-full max-w-sm rounded-3xl bg-[#0f172a] border border-sky-400/35 p-4 shadow-2xl space-y-3">
+      <div class="flex items-center justify-between border-b border-white/10 pb-2.5">
+        <div class="flex items-center gap-2">
+          <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse"></span>
+          <div>
+            <span class="text-sm font-extrabold text-white block leading-none">Nur PlayZ Pro AI</span>
+            <span class="text-[10px] text-sky-400 font-semibold">Live Arena & Support Assistant</span>
+          </div>
+        </div>
+        <button onclick="closeModal('aiModal')" class="btn-press w-7 h-7 rounded-full bg-white/10 text-slate-300 flex items-center justify-center font-bold">✕</button>
+      </div>
+
+      <div id="aiChatBox" class="h-52 overflow-y-auto space-y-2.5 text-xs pr-1">
+        <div class="p-2.5 rounded-2xl bg-white/5 text-slate-200 leading-relaxed">
+          Hello! I'm <strong>Nur PlayZ Pro AI</strong>. Ask me about live tournament slots, champions leaderboard, UPI payments (<strong>Nur PlayZ Esport</strong>), channel promotions, or Gear Store in English or Bangla!
+        </div>
+      </div>
+
+      <div class="flex gap-1.5 overflow-x-auto no-scrollbar text-[10px] font-bold">
+        <button type="button" onclick="quickAiPrompt('Which tournaments are open right now?')" class="btn-press px-2.5 py-1 rounded-full bg-sky-500/15 text-sky-300 shrink-0">🏆 Live Tournaments</button>
+        <button type="button" onclick="quickAiPrompt('Who is on the leaderboard?')" class="btn-press px-2.5 py-1 rounded-full bg-amber-400/15 text-amber-300 shrink-0">🏅 Leaderboard</button>
+        <button type="button" onclick="quickAiPrompt('How do I pay via UPI and find 12-digit UTR?')" class="btn-press px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-300 shrink-0">💳 UPI & UTR Guide</button>
+        <button type="button" onclick="quickAiPrompt('What items are in Gear Store?')" class="btn-press px-2.5 py-1 rounded-full bg-purple-500/15 text-purple-300 shrink-0">🛍️ Gear Store</button>
+      </div>
+
+      <form onsubmit="askAiHelper(event)" class="flex gap-2">
+        <input id="aiQuestionInput" type="text" placeholder="Ask in English or Bangla..." required class="flex-1 bg-slate-900 border border-white/10 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-sky-400">
+        <button type="submit" class="btn-press px-3.5 py-2 rounded-xl bg-sky-500 text-slate-950 font-extrabold text-xs">Send</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL 6: PRIVACY POLICY & TERMS -->
+  <div id="policyModal" class="modal-backdrop fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4">
+    <div class="modal-sheet w-full max-w-md rounded-3xl bg-[#0f172a] border border-white/15 p-5 shadow-2xl max-h-[85vh] overflow-y-auto space-y-3 text-xs text-slate-300">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-extrabold text-white">📜 Policies & Fair Play Rules</h3>
+        <button onclick="closeModal('policyModal')" class="btn-press w-8 h-8 rounded-full bg-white/10 text-slate-300 font-bold">✕</button>
+      </div>
+      <div class="space-y-2 leading-relaxed">
+        <p><strong class="text-sky-400">1. Tournament Fair Play:</strong> Hacking, teaming in Solo, or emulator bypass leads to immediate disqualification without refund.</p>
+        <p><strong class="text-sky-400">2. Payment Verification:</strong> All entries and promotions require a valid 12-digit UPI UTR ID. Fake UTR submissions are permanently banned.</p>
+        <p><strong class="text-sky-400">3. Promotion Policy:</strong> Sponsored links must comply with YouTube & gaming community guidelines (no adult, scam, or betting links).</p>
+        <p><strong class="text-sky-400">4. Privacy:</strong> Player UIDs and contact info are used strictly for custom room IDs, passwords, and prize distribution.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- PROFESSIONAL GAMING SIDEBAR DRAWER                        -->
+  <!-- ========================================================= -->
+  <div id="sideDrawer" class="drawer-backdrop modal-backdrop fixed inset-0 z-50 bg-black/75" onclick="closeDrawer(event)">
+    <div class="drawer-panel w-[290px] max-w-[82vw] h-full bg-gradient-to-b from-[#0c1324] via-[#090e1a] to-[#060911] border-r border-white/10 flex flex-col justify-between overflow-y-auto shadow-2xl" onclick="event.stopPropagation()">
+      <div>
+        <!-- Brand Profile Header Card in Sidebar -->
+        <div class="p-4 bg-gradient-to-br from-sky-500/15 via-indigo-500/10 to-transparent border-b border-white/10">
+          <div class="flex items-center justify-between mb-3">
+            <span class="px-2 py-0.5 rounded-md bg-sky-500/20 border border-sky-400/30 text-sky-300 text-[9px] font-black uppercase tracking-wider">Official Hub</span>
+            <button onclick="closeDrawer()" class="btn-press w-7 h-7 rounded-lg bg-white/10 text-slate-300 flex items-center justify-center text-xs font-bold">✕</button>
+          </div>
+          <div class="flex items-center gap-3">
+            <img id="drawerLogo" src="https://ui-avatars.com/api/?name=NP&background=0ea5e9&color=fff&bold=true&size=128" alt="Nur PlayZ" class="w-12 h-12 rounded-2xl object-cover border-2 border-sky-400/50 shadow-lg shrink-0">
+            <div class="min-w-0">
+              <div class="flex items-center gap-1">
+                <span id="drawerBrandName" class="font-black text-base text-white truncate">Nur PlayZ</span>
+                <svg class="w-4 h-4 text-sky-400 shrink-0" viewBox="0 0 24 24" fill="currentColor"><path d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+              </div>
+              <p id="drawerSubText" class="text-[11px] text-slate-400 truncate">Official Gaming Arena</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Categorized Navigation Links -->
+        <div class="p-3.5 space-y-4 text-xs">
+          <div class="space-y-1">
+            <p class="px-2.5 text-[10px] font-extrabold uppercase tracking-wider text-slate-500">Arena Navigation</p>
+            <div id="drawerDynamicTabsList" class="space-y-1"></div>
+          </div>
+
+          <div class="space-y-1 pt-2 border-t border-white/10">
+            <p class="px-2.5 text-[10px] font-extrabold uppercase tracking-wider text-slate-500">Creator & Support</p>
+            <button onclick="closeDrawer(); openPromoApplyModal();" class="btn-press w-full flex items-center justify-between px-3 py-2.5 rounded-xl bg-amber-400/10 border border-amber-400/20 text-amber-300 font-bold">
+              <span class="flex items-center gap-2.5"><span>★</span> Promote Channel</span>
+              <span id="drawerPromoFeeBadge" class="px-1.5 py-0.5 rounded bg-amber-400 text-slate-950 text-[10px] font-black">₹99</span>
+            </button>
+            <button onclick="closeDrawer(); openAiModal();" class="btn-press w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl hover:bg-white/5 text-slate-200 font-semibold">
+              <span>🤖</span> Nur PlayZ Pro AI
+            </button>
+            <button onclick="closeDrawer(); openModal('policyModal');" class="btn-press w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl hover:bg-white/5 text-slate-300 font-semibold">
+              <span>📜</span> Fair Play & Privacy Policy
+            </button>
+          </div>
+
+          <div class="space-y-2 pt-2 border-t border-white/10">
+            <p class="px-2.5 text-[10px] font-extrabold uppercase tracking-wider text-slate-500">Official Channels</p>
+            <div class="grid grid-cols-2 gap-1.5 text-[11px] font-bold">
+              <a href="https://www.youtube.com/@NurPlayZx" target="_blank" class="btn-press px-2.5 py-2 rounded-xl bg-rose-500/15 border border-rose-500/20 text-rose-300 text-center">▶ YouTube</a>
+              <a href="https://discord.gg/Cf5PeKTvSW" target="_blank" class="btn-press px-2.5 py-2 rounded-xl bg-indigo-500/15 border border-indigo-500/20 text-indigo-300 text-center">💬 Discord</a>
+              <a href="https://www.instagram.com/nurplayzx" target="_blank" class="btn-press px-2.5 py-2 rounded-xl bg-pink-500/15 border border-pink-500/20 text-pink-300 text-center">📸 Instagram</a>
+              <a href="https://www.facebook.com/NurPlayZx" target="_blank" class="btn-press px-2.5 py-2 rounded-xl bg-blue-500/15 border border-blue-500/20 text-blue-300 text-center">📘 Facebook</a>
+              <a href="https://kick.com/nurplayzx" target="_blank" class="btn-press col-span-2 px-2.5 py-2 rounded-xl bg-emerald-500/15 border border-emerald-500/20 text-emerald-300 text-center">⚡ Kick Live Stream</a>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Sidebar Footer -->
+      <div class="p-3.5 border-t border-white/10 bg-black/30 flex items-center justify-between text-[10px] text-slate-500">
+        <span>Nur PlayZ App v4.5</span>
+        <span class="text-emerald-400 font-bold">● Cloud Synced</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- SMOOTH TOAST NOTIFICATION -->
+  <div id="toast" class="fixed bottom-16 left-1/2 z-50 px-4 py-2.5 rounded-full bg-slate-900 border border-sky-400/40 text-white text-xs font-bold shadow-2xl whitespace-nowrap"></div>
+
+  <script>
+    // ==========================================
+    // SUPABASE CLOUD CLIENT & DEFAULTS
+    // ==========================================
+    const SUPABASE_URL = "https://iqrltbcswjltjtdowppj.supabase.co";
+    const SUPABASE_ANON_KEY = "sb_publishable_Jxos6pP-ytwEHD_ZLIOYNw_3GislwoS";
+    const ADMIN_EMAIL = "nurislam.verify@gmail.com";
+
+    let supabaseClient = null;
+    if (SUPABASE_URL && SUPABASE_ANON_KEY && window.supabase) {
+      supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+    }
+
+    const DEFAULT_APP_SETTINGS = {
+      id: 'global',
+      brand_name: 'Nur PlayZ',
+      header_subtitle: 'Official Gaming Arena',
+      logo_url: '',
+      banner_url: '',
+      hero_badge: 'Official Esports & Creator Hub',
+      hero_title: 'Welcome to Nur PlayZ Official Hub',
+      hero_desc: 'Watch live streams with real-time chat, explore videos & shorts, register for tournaments, and shop official gaming gear.',
+      upi_id: 'nurplayz@upi',
+      promo_fee: 99,
+      announcement: ''
+    };
+
+    const DEFAULT_TABS = [
+      { id: 'home', label: 'Home', icon: '🏠', visible: true, custom: false },
+      { id: 'live', label: 'Live & Chat', icon: '🔴', visible: true, custom: false },
+      { id: 'videos', label: 'Videos', icon: '🎬', visible: true, custom: false },
+      { id: 'shorts', label: 'Shorts', icon: '⚡', visible: true, custom: false },
+      { id: 'tournaments', label: 'Tournaments', icon: '🏆', visible: true, custom: false },
+      { id: 'store', label: 'Gear Store', icon: '🛍️', visible: true, custom: false }
+    ];
+
+    const DEFAULT_TOURNAMENTS = [
+      { id: 't_default_1', title: 'Nur PlayZ Weekend Squad Clash', mode: 'Squad', fee: 50, slots: 12, prize: '₹1,000', map_info: 'Bermuda • Sunday 8:00 PM' },
+      { id: 't_default_2', title: 'Nur PlayZ Pro Duo Rush', mode: 'Duo', fee: 30, slots: 24, prize: '₹600', map_info: 'Purgatory • Saturday 7:30 PM' }
+    ];
+
+    const DEFAULT_LEADERBOARD = [
+      { id: 'lb_1', rank: 1, player_name: 'Nur Pro Slayer', uid: '2849102941', tournament: 'Weekend Squad Clash', photo: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=200&q=80' },
+      { id: 'lb_2', rank: 2, player_name: 'Shadow Striker', uid: '9182736450', tournament: 'Weekend Squad Clash', photo: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=200&q=80' },
+      { id: 'lb_3', rank: 3, player_name: 'Vortex Rush', uid: '5647382910', tournament: 'Pro Duo Rush', photo: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=200&q=80' }
+    ];
+
+    const DEFAULT_CAROUSEL_PROMOS = [];
+
+    const DEFAULT_MEDIA = [
+      { id: 'm_1', type: 'video', title: 'Gangster Nihai, Monster Hai! | Mirage City Ka Khauf', url: 'https://www.youtube.com/@NurPlayZx/videos', thumb: 'https://images.unsplash.com/photo-1542751371-adc38448a05e?auto=format&fit=crop&w=900&q=80' },
+      { id: 'm_2', type: 'video', title: 'One Ki Korile Bolo Paibo Tomare — Free Fire India Epic', url: 'https://www.youtube.com/@NurPlayZx/videos', thumb: 'https://images.unsplash.com/photo-1538481199705-c710c4e965fc?auto=format&fit=crop&w=900&q=80' },
+      { id: 's_1', type: 'short', title: 'Insane One-Tap Headshot Clutch 🔥', url: 'https://www.youtube.com/@NurPlayZx/shorts', thumb: 'https://images.unsplash.com/photo-1511512578047-dfb367046420?auto=format&fit=crop&w=600&q=80' },
+      { id: 's_2', type: 'short', title: 'Squad Wipe in Last Zone! 😱', url: 'https://www.youtube.com/@NurPlayZx/shorts', thumb: 'https://images.unsplash.com/photo-1552820728-8b83bb6b773f?auto=format&fit=crop&w=600&q=80' }
+    ];
+
+    const DEFAULT_GEAR = [
+      { id: 'g_1', name: 'Pro Gaming Earphones', tag: 'Low Latency Mic', img: '', icon: '🎧', url: 'https://www.youtube.com/@NurPlayZx' },
+      { id: 'g_2', name: 'Carbon Thumb Sleeves', tag: 'Anti-Sweat Grip', img: '', icon: '🧤', url: 'https://www.youtube.com/@NurPlayZx' }
+    ];
+
+    const DEFAULT_CHAT = [
+      { id: 'c_init', user: 'Nur PlayZ', text: 'Welcome to the official arena! Drop your UID for custom rooms 🔥', owner: true }
+    ];
+
+    function getStore(key, fallback) {
+      try {
+        const raw = localStorage.getItem(key);
+        return raw ? JSON.parse(raw) : fallback;
+      } catch {
+        return fallback;
+      }
+    }
+
+    function setStore(key, val) {
+      try { localStorage.setItem(key, JSON.stringify(val)); } catch {}
+    }
+
+    // ==========================================
+    // IMAGE COMPRESSION & CLOUD UPLOAD HELPER
+    // ==========================================
+    function compressImageToDataUrl(file, maxWidth = 800, quality = 0.8) {
+      return new Promise((resolve) => {
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          const img = new Image();
+          img.onload = () => {
+            const canvas = document.createElement('canvas');
+            let w = img.width;
+            let h = img.height;
+            if (w > maxWidth) {
+              h = Math.round((h * maxWidth) / w);
+              w = maxWidth;
+            }
+            canvas.width = w;
+            canvas.height = h;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0, w, h);
+            resolve(canvas.toDataURL('image/jpeg', quality));
+          };
+          img.onerror = () => resolve(ev.target.result);
+          img.src = ev.target.result;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    async function handleCloudImageUpload(event, targetInputId) {
+      const file = event.target.files[0];
+      if (!file) return;
+      showToast('Uploading image...');
+      const compressedDataUrl = await compressImageToDataUrl(file, targetInputId === 'setLogoUrl' ? 400 : 900, 0.82);
+
+      // Try Supabase Storage bucket 'media' first; fallback cleanly to compressed data URL stored in Supabase DB
+      if (supabaseClient) {
+        try {
+          const fileName = `img_${Date.now()}_${Math.random().toString(36).slice(2, 7)}.jpg`;
+          const res = await fetch(compressedDataUrl);
+          const blob = await res.blob();
+          const { error } = await supabaseClient.storage.from('media').upload(fileName, blob, { contentType: 'image/jpeg', upsert: true });
+          if (!error) {
+            const { data: pub } = supabaseClient.storage.from('media').getPublicUrl(fileName);
+            if (pub && pub.publicUrl) {
+              const targetEl = document.getElementById(targetInputId);
+              if (targetEl) {
+                targetEl.value = pub.publicUrl;
+                targetEl.dispatchEvent(new Event('input'));
+              }
+              showToast('☁️ Image uploaded to cloud!');
+              return;
+            }
+          }
+        } catch {}
+      }
+
+      const targetEl = document.getElementById(targetInputId);
+      if (targetEl) {
+        targetEl.value = compressedDataUrl;
+        targetEl.dispatchEvent(new Event('input'));
+      }
+      showToast('✓ Image ready! Tap Add/Save to apply.');
+    }
+
+    // ==========================================
+    // GLOBAL APP SETTINGS (LOGO, BANNER, DESC, TABS)
+    // ==========================================
+    let currentActiveTab = 'home';
+
+    function getAppSettings() {
+      return { ...DEFAULT_APP_SETTINGS, ...getStore('np_app_settings', DEFAULT_APP_SETTINGS) };
+    }
+
+    function applyAppSettingsToUI() {
+      const cfg = getAppSettings();
+      const brand = cfg.brand_name || 'Nur PlayZ';
+      const defaultLogo = `https://ui-avatars.com/api/?name=${encodeURIComponent(brand)}&background=0284c7&color=fff&bold=true&size=256`;
+      const logoSrc = cfg.logo_url || defaultLogo;
+
+      document.title = `${brand} — Official Esports & Creator Hub`;
+      document.getElementById('headerBrandName').textContent = brand;
+      document.getElementById('drawerBrandName').textContent = brand;
+      document.getElementById('headerTagline').textContent = cfg.header_subtitle || 'Official Gaming Arena';
+      document.getElementById('drawerSubText').textContent = cfg.header_subtitle || 'Official Gaming Arena';
+
+      document.getElementById('headerLogo').src = logoSrc;
+      document.getElementById('heroLogo').src = logoSrc;
+      document.getElementById('drawerLogo').src = logoSrc;
+
+      // Hero Banner Image
+      const bannerWrap = document.getElementById('heroBannerWrapper');
+      const bannerImg = document.getElementById('heroBannerImg');
+      if (cfg.banner_url) {
+        bannerImg.src = cfg.banner_url;
+        bannerWrap.classList.remove('hidden');
+      } else {
+        bannerWrap.classList.add('hidden');
+      }
+
+      document.getElementById('heroBadgeText').textContent = cfg.hero_badge || 'Official Esports & Creator Hub';
+      document.getElementById('heroTitleDisplay').textContent = cfg.hero_title || `Welcome to ${brand} Official Hub`;
+      document.getElementById('heroDescDisplay').textContent = cfg.hero_desc || '';
+
+      // Announcement Bar
+      const annBar = document.getElementById('globalAnnouncementBar');
+      const annText = document.getElementById('globalAnnouncementText');
+      if (cfg.announcement && cfg.announcement.trim()) {
+        annText.textContent = cfg.announcement.trim();
+        annBar.classList.remove('hidden');
+      } else {
+        annBar.classList.add('hidden');
+      }
+
+      // UPI & Promo Fee
+      const upi = cfg.upi_id || 'nurplayz@upi';
+      const fee = cfg.promo_fee || 99;
+      document.querySelectorAll('.promo-upi-text').forEach(el => el.textContent = upi);
+      document.getElementById('promoFeeLabel').textContent = '₹' + fee;
+      document.getElementById('promoModalFeeText').textContent = `₹${fee}/month`;
+      document.getElementById('promoBoxFeeText').textContent = '₹' + fee;
+      document.getElementById('drawerPromoFeeBadge').textContent = '₹' + fee;
+    }
+
+    function populateSettingsForm() {
+      const cfg = getAppSettings();
+      document.getElementById('setBrandName').value = cfg.brand_name || '';
+      document.getElementById('setHeaderSubtitle').value = cfg.header_subtitle || '';
+      document.getElementById('setLogoUrl').value = cfg.logo_url || '';
+      document.getElementById('setBannerUrl').value = cfg.banner_url || '';
+      document.getElementById('setHeroBadge').value = cfg.hero_badge || '';
+      document.getElementById('setHeroTitle').value = cfg.hero_title || '';
+      document.getElementById('setHeroDesc').value = cfg.hero_desc || '';
+      document.getElementById('setUpiId').value = cfg.upi_id || '';
+      document.getElementById('setPromoFee').value = cfg.promo_fee || 99;
+      document.getElementById('setAnnouncement').value = cfg.announcement || '';
+    }
+
+    async function saveCloudAppSettings(e) {
+      e.preventDefault();
+      const updated = {
+        id: 'global',
+        brand_name: document.getElementById('setBrandName').value.trim() || 'Nur PlayZ',
+        header_subtitle: document.getElementById('setHeaderSubtitle').value.trim() || 'Official Gaming Arena',
+        logo_url: document.getElementById('setLogoUrl').value.trim(),
+        banner_url: document.getElementById('setBannerUrl').value.trim(),
+        hero_badge: document.getElementById('setHeroBadge').value.trim() || 'Official Esports & Creator Hub',
+        hero_title: document.getElementById('setHeroTitle').value.trim() || 'Welcome to Nur PlayZ Official Hub',
+        hero_desc: document.getElementById('setHeroDesc').value.trim(),
+        upi_id: document.getElementById('setUpiId').value.trim() || 'nurplayz@upi',
+        promo_fee: parseInt(document.getElementById('setPromoFee').value, 10) || 99,
+        announcement: document.getElementById('setAnnouncement').value.trim(),
+        tabs: getStore('np_tabs_config', DEFAULT_TABS),
+        updated_at: new Date().toISOString()
+      };
+
+      setStore('np_app_settings', updated);
+      applyAppSettingsToUI();
+      showToast('☁️ App Settings Saved & Synced!');
+
+      if (supabaseClient) {
+        try {
+          const { error } = await supabaseClient.from('app_settings').upsert([updated]);
+          if (error) {
+            showToast('⚠️ Run the app_settings SQL in Supabase to sync across phones');
+          }
+        } catch {}
+      }
+    }
+
+    function removeAppLogo() {
+      document.getElementById('setLogoUrl').value = '';
+      const cfg = getAppSettings();
+      cfg.logo_url = '';
+      setStore('np_app_settings', cfg);
+      applyAppSettingsToUI();
+      showToast('Logo removed');
+    }
+
+    function removeAppBanner() {
+      document.getElementById('setBannerUrl').value = '';
+      const cfg = getAppSettings();
+      cfg.banner_url = '';
+      setStore('np_app_settings', cfg);
+      applyAppSettingsToUI();
+      showToast('Banner removed');
+    }
+
+    // ==========================================
+    // DYNAMIC TABS SYSTEM (Add / Rename / Hide / Remove)
+    // ==========================================
+    function renderDynamicTabs() {
+      const tabs = getStore('np_tabs_config', DEFAULT_TABS);
+      const visibleTabs = tabs.filter(t => t.visible !== false);
+
+      // Render top horizontal tab bar
+      const nav = document.getElementById('mainTabsBar');
+      nav.innerHTML = visibleTabs.map(t => {
+        const isActive = t.id === currentActiveTab;
+        const cls = isActive
+          ? 'tab-btn btn-press px-3.5 py-2 rounded-xl text-xs font-bold bg-sky-500 text-slate-950 shrink-0'
+          : 'tab-btn btn-press px-3.5 py-2 rounded-xl text-xs font-bold bg-white/5 text-slate-300 border border-white/10 shrink-0';
+        return `<button onclick="switchTab('${t.id}')" data-tab="${t.id}" class="${cls}">${t.label}</button>`;
+      }).join('');
+
+      // Render matching Sidebar Navigation buttons
+      const drawerList = document.getElementById('drawerDynamicTabsList');
+      drawerList.innerHTML = visibleTabs.map(t => {
+        const isActive = t.id === currentActiveTab;
+        const cls = isActive
+          ? 'btn-press w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl bg-sky-500/15 border border-sky-400/30 text-sky-300 font-bold'
+          : 'btn-press w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl hover:bg-white/5 text-slate-200 font-semibold';
+        return `<button onclick="switchTab('${t.id}'); closeDrawer();" class="${cls}"><span>${t.icon || '📌'}</span><span>${t.label}</span></button>`;
+      }).join('');
+
+      // Render custom tab panes
+      const customTabs = tabs.filter(t => t.custom);
+      document.getElementById('customTabsContainer').innerHTML = customTabs.map(t => `
+        <div id="tab-${t.id}" class="tab-pane ${currentActiveTab === t.id ? 'active' : ''} space-y-3">
+          <div class="rounded-2xl bg-[#0f172a] border border-white/10 p-4 space-y-3">
+            <h2 class="text-base font-extrabold text-white">${t.icon || '📌'} ${t.label}</h2>
+            <p class="text-xs text-slate-300 leading-relaxed whitespace-pre-line">${t.content || ''}</p>
+            ${t.link ? `<a href="${t.link}" target="_blank" class="btn-press inline-block px-4 py-2 rounded-xl bg-sky-500 text-slate-950 font-extrabold text-xs">Open Link ↗</a>` : ''}
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function renderAdminTabsList() {
+      const tabs = getStore('np_tabs_config', DEFAULT_TABS);
+      document.getElementById('adminTabsManageList').innerHTML = tabs.map((t, idx) => `
+        <div class="p-2.5 rounded-xl bg-slate-950 border border-white/10 flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2 min-w-0 flex-1">
+            <span class="text-sm">${t.icon || '📌'}</span>
+            <input type="text" value="${t.label}" onchange="adminRenameTab(${idx}, this.value)" class="bg-slate-900 border border-white/10 rounded-lg px-2 py-1 text-white text-xs font-bold w-full max-w-[140px]">
+          </div>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button type="button" onclick="adminToggleTabVisibility(${idx})" class="px-2 py-1 rounded-lg text-[10px] font-bold ${t.visible !== false ? 'bg-emerald-500/20 text-emerald-300' : 'bg-slate-800 text-slate-400'}">
+              ${t.visible !== false ? 'Visible' : 'Hidden'}
+            </button>
+            ${t.custom ? `<button type="button" onclick="adminDeleteCustomTab(${idx})" class="px-2 py-1 rounded-lg bg-rose-500/20 text-rose-300 text-[10px] font-bold">Del</button>` : ''}
+          </div>
+        </div>
+      `).join('');
+    }
+
+    async function syncTabsToCloud(tabs) {
+      setStore('np_tabs_config', tabs);
+      renderDynamicTabs();
+      renderAdminTabsList();
+      const cfg = getAppSettings();
+      cfg.tabs = tabs;
+      setStore('np_app_settings', cfg);
+      if (supabaseClient) {
+        try { await supabaseClient.from('app_settings').upsert([cfg]); } catch {}
+      }
+    }
+
+    function adminRenameTab(idx, newLabel) {
+      const tabs = getStore('np_tabs_config', DEFAULT_TABS);
+      if (!tabs[idx] || !newLabel.trim()) return;
+      tabs[idx].label = newLabel.trim();
+      syncTabsToCloud(tabs);
+      showToast('✓ Tab renamed');
+    }
+
+    function adminToggleTabVisibility(idx) {
+      const tabs = getStore('np_tabs_config', DEFAULT_TABS);
+      if (!tabs[idx]) return;
+      if (tabs[idx].id === 'home') {
+        showToast('Home tab stays visible');
+        return;
+      }
+      tabs[idx].visible = tabs[idx].visible === false ? true : false;
+      syncTabsToCloud(tabs);
+      showToast(tabs[idx].visible ? 'Tab enabled' : 'Tab hidden');
+    }
+
+    function adminAddCustomTab(e) {
+      e.preventDefault();
+      const label = document.getElementById('newCustomTabLabel').value.trim();
+      const link = document.getElementById('newCustomTabLink').value.trim();
+      const content = document.getElementById('newCustomTabContent').value.trim();
+      if (!label) return;
+
+      const tabs = getStore('np_tabs_config', DEFAULT_TABS);
+      tabs.push({
+        id: 'custom_' + Date.now(),
+        label,
+        icon: '📌',
+        visible: true,
+        custom: true,
+        link,
+        content
+      });
+      e.target.reset();
+      syncTabsToCloud(tabs);
+      showToast('✓ Custom Tab Added!');
+    }
+
+    function adminDeleteCustomTab(idx) {
+      const tabs = getStore('np_tabs_config', DEFAULT_TABS);
+      tabs.splice(idx, 1);
+      syncTabsToCloud(tabs);
+      switchTab('home');
+      showToast('Custom tab removed');
+    }
+
+    // ==========================================
+    // UI HELPERS
+    // ==========================================
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      toast.textContent = msg;
+      toast.classList.add('show');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => toast.classList.remove('show'), 2500);
+    }
+
+    function openModal(id) {
+      const el = document.getElementById(id);
+      if (!el) return;
+      requestAnimationFrame(() => el.classList.add('active'));
+    }
+
+    function closeModal(id) {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.classList.remove('active');
+    }
+
+    function openDrawer() {
+      requestAnimationFrame(() => document.getElementById('sideDrawer').classList.add('active'));
+    }
+
+    function closeDrawer(e) {
+      if (!e || e.target.id === 'sideDrawer') {
+        document.getElementById('sideDrawer').classList.remove('active');
+      }
+    }
+
+    function switchTab(tabName) {
+      currentActiveTab = tabName;
+      document.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active'));
+      const target = document.getElementById('tab-' + tabName);
+      if (target) requestAnimationFrame(() => target.classList.add('active'));
+
+      renderDynamicTabs();
+      if (tabName === 'live') renderLiveChat();
+      if (tabName === 'tournaments') renderLeaderboard();
+    }
+
+    function switchAdminSection(sec) {
+      document.querySelectorAll('.admin-sec').forEach(el => el.classList.add('hidden'));
+      document.getElementById('admin-sec-' + sec).classList.remove('hidden');
+
+      document.querySelectorAll('.admin-tab-btn').forEach(btn => {
+        if (btn.dataset.adminTab === sec) {
+          btn.className = 'admin-tab-btn px-3 py-1.5 rounded-lg bg-amber-400 text-slate-950 shrink-0';
+        } else {
+          btn.className = 'admin-tab-btn px-3 py-1.5 rounded-lg bg-white/10 text-slate-300 shrink-0';
+        }
+      });
+    }
+
+    // ==========================================
+    // ADMIN NOTIFICATION SYSTEM
+    // ==========================================
+    function isCurrentUserAdmin() {
+      const email = (localStorage.getItem('np_user_email') || '').toLowerCase();
+      return email === ADMIN_EMAIL.toLowerCase();
+    }
+
+    function pushAdminNotification(message) {
+      const alerts = getStore('np_admin_alerts', []);
+      alerts.unshift({ id: 'al_' + Date.now(), text: message, unread: true, time: new Date().toLocaleTimeString() });
+      setStore('np_admin_alerts', alerts.slice(0, 30));
+      refreshAdminNotificationsUI();
+    }
+
+    function refreshAdminNotificationsUI() {
+      const alerts = getStore('np_admin_alerts', []);
+      const unreadCount = alerts.filter(a => a.unread).length;
+      const isAdmin = isCurrentUserAdmin();
+
+      const badge = document.getElementById('adminGearBadge');
+      const dot = document.getElementById('adminAlertDot');
+      const banner = document.getElementById('adminActivityBanner');
+      const bannerText = document.getElementById('adminActivityText');
+
+      if (isAdmin && unreadCount > 0) {
+        badge.textContent = unreadCount;
+        badge.classList.remove('hidden');
+        dot.classList.remove('hidden');
+        banner.classList.remove('hidden');
+        bannerText.textContent = alerts[0].text;
+      } else {
+        badge.classList.add('hidden');
+        dot.classList.add('hidden');
+        banner.classList.add('hidden');
+      }
+    }
+
+    function handleBellClick() {
+      if (isCurrentUserAdmin()) {
+        const alerts = getStore('np_admin_alerts', []);
+        const latest = alerts[0];
+        alerts.forEach(a => a.unread = false);
+        setStore('np_admin_alerts', alerts);
+        refreshAdminNotificationsUI();
+        showToast(latest ? ('🔔 ' + latest.text) : '🔔 No new admin alerts');
+      } else {
+        toggleNotifBell();
+      }
+    }
+
+    // ==========================================
+    // FOLLOW & NOTIFICATION BELL
+    // ==========================================
+    let isFollowing = localStorage.getItem('np_following') === 'true';
+    let followerCount = parseInt(localStorage.getItem('np_followers') || '1240', 10);
+    let notifEnabled = localStorage.getItem('np_notif') !== 'false';
+
+    function updateFollowUI() {
+      const btn = document.getElementById('heroFollowBtn');
+      const icon = document.getElementById('followIcon');
+      const text = document.getElementById('followText');
+      const badge = document.getElementById('followerBadge');
+      badge.textContent = followerCount >= 1000 ? (followerCount / 1000).toFixed(1) + 'K' : followerCount;
+
+      if (isFollowing) {
+        btn.className = 'btn-press px-4 py-2.5 rounded-xl bg-emerald-500/20 border border-emerald-400/50 text-emerald-300 font-bold text-xs flex items-center gap-1.5';
+        icon.textContent = '✓';
+        text.textContent = 'Following';
+      } else {
+        btn.className = 'btn-press px-4 py-2.5 rounded-xl bg-emerald-500 text-slate-950 font-bold text-xs flex items-center gap-1.5 shadow-lg shadow-emerald-500/20';
+        icon.textContent = '➕';
+        text.textContent = 'Follow';
+      }
+    }
+
+    function toggleFollow() {
+      isFollowing = !isFollowing;
+      followerCount += isFollowing ? 1 : -1;
+      localStorage.setItem('np_following', isFollowing);
+      localStorage.setItem('np_followers', followerCount);
+      updateFollowUI();
+      showToast(isFollowing ? '✓ Following Nur PlayZ!' : 'Unfollowed Nur PlayZ');
+    }
+
+    function updateBellUI() {
+      const onIcon = document.getElementById('bellIconOn');
+      const offIcon = document.getElementById('bellIconOff');
+      if (notifEnabled) {
+        onIcon.classList.remove('hidden');
+        offIcon.classList.add('hidden');
+      } else {
+        onIcon.classList.add('hidden');
+        offIcon.classList.remove('hidden');
+      }
+    }
+
+    function toggleNotifBell() {
+      notifEnabled = !notifEnabled;
+      localStorage.setItem('np_notif', notifEnabled);
+      updateBellUI();
+      showToast(notifEnabled ? '🔔 Live Alerts Enabled' : '🔕 Live Alerts Disabled');
+    }
+
+    // ==========================================
+    // DIRECT UPI PAYMENT (Payee: Nur PlayZ Esport)
+    // ==========================================
+    function getUpiId() {
+      return getAppSettings().upi_id || 'nurplayz@upi';
+    }
+
+    function launchUpiPayment(amount, note) {
+      const upi = getUpiId();
+      const url = `upi://pay?pa=${encodeURIComponent(upi)}&pn=${encodeURIComponent('Nur PlayZ Esport')}&am=${encodeURIComponent(amount)}&cu=INR&tn=${encodeURIComponent(note)}`;
+      showToast('Opening UPI Payment App...');
+      window.location.href = url;
+    }
+
+    function launchPromoUpi() {
+      const fee = getAppSettings().promo_fee || 99;
+      launchUpiPayment(fee, 'NurPlayZ Promotion');
+    }
+
+    function payCurrentTourneyUpi() {
+      const fee = document.getElementById('regTourneyFee').value || 50;
+      const title = document.getElementById('regTourneyTitle').textContent || 'Tournament Entry';
+      launchUpiPayment(fee, title);
+    }
+
+    // ==========================================
+    // RENDER CAROUSEL, LEADERBOARD, MEDIA & STORE
+    // ==========================================
+    function resolvePromoThumb(imgUrl, targetUrl) {
+      const cleanImg = (imgUrl || '').trim();
+      if (cleanImg && !cleanImg.includes('unsplash.com')) return cleanImg;
+      const ytId = extractYouTubeId(targetUrl || '');
+      if (ytId) return `https://img.youtube.com/vi/${ytId}/hqdefault.jpg`;
+      return '';
+    }
+
+    function renderPromotionCarousel() {
+      const cards = getStore('np_carousel_promos', []);
+      const wrap = document.getElementById('featuredPromoCarousel');
+
+      if (!cards.length) {
+        wrap.innerHTML = '<div class="w-full p-4 rounded-xl bg-slate-900 border border-white/10 text-center text-xs text-slate-400">No promotions added yet. Tap Apply or add from Admin Panel.</div>';
+        return;
+      }
+
+      wrap.innerHTML = cards.map(c => {
+        const rawImg = c.image_url || c.imageUrl || c.thumb || '';
+        const thumb = resolvePromoThumb(rawImg, c.target_url);
+        const brandLabel = c.brand_name || 'Partner';
+        const avatarFallback = `https://ui-avatars.com/api/?name=${encodeURIComponent(brandLabel)}&background=0f172a&color=facc15&bold=true&size=400`;
+        const finalImgSrc = thumb || avatarFallback;
+        return `
+          <div class="snap-start shrink-0 w-[82%] sm:w-[68%] rounded-2xl bg-slate-900 border border-amber-400/30 overflow-hidden shadow-lg flex flex-col justify-between">
+            <div>
+              <div class="relative h-28 w-full bg-slate-950">
+                <img src="${finalImgSrc}" onerror="this.onerror=null;this.src='${avatarFallback}'" alt="${brandLabel}" class="w-full h-full object-cover">
+                <span class="absolute top-2 left-2 px-2 py-0.5 rounded-md bg-amber-400 text-slate-950 text-[9px] font-black uppercase">
+                  ${c.category || 'Featured'}
+                </span>
+              </div>
+              <div class="p-3 space-y-1">
+                <h3 class="text-sm font-extrabold text-white truncate">${brandLabel}</h3>
+                <p class="text-[11px] text-slate-300 line-clamp-2 leading-snug">${c.tagline || ''}</p>
+              </div>
+            </div>
+            <div class="px-3 pb-3">
+              <a href="${c.target_url || 'https://www.youtube.com/@NurPlayZx'}" target="_blank" class="btn-press block w-full text-center py-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-extrabold text-xs">
+                Open Link ↗
+              </a>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function getRankBadge(rank) {
+      const r = parseInt(rank, 10);
+      if (r === 1) return { label: '1st Place', medal: '🥇', ring: 'border-amber-400/50 bg-amber-400/10 text-amber-300' };
+      if (r === 2) return { label: '2nd Place', medal: '🥈', ring: 'border-slate-300/40 bg-slate-300/10 text-slate-200' };
+      return { label: '3rd Place', medal: '🥉', ring: 'border-orange-400/40 bg-orange-400/10 text-orange-300' };
+    }
+
+    function renderLeaderboard() {
+      const list = getStore('np_leaderboard', DEFAULT_LEADERBOARD)
+        .slice()
+        .sort((a, b) => parseInt(a.rank, 10) - parseInt(b.rank, 10));
+
+      const container = document.getElementById('tournamentLeaderboardList');
+      if (!list.length) {
+        container.innerHTML = '<p class="text-xs text-slate-400 text-center py-4">No leaderboard winners added yet.</p>';
+        return;
+      }
+
+      container.innerHTML = list.map(item => {
+        const pName = item.player_name || item.playerName || 'Player';
+        const badge = getRankBadge(item.rank);
+        const avatar = item.photo || `https://ui-avatars.com/api/?name=${encodeURIComponent(pName)}&background=0f172a&color=38bdf8&bold=true&size=128`;
+        return `
+          <div class="rounded-2xl bg-slate-900/95 border ${badge.ring.split(' ')[0]} p-3 flex items-center justify-between gap-3">
+            <div class="flex items-center gap-3 min-w-0">
+              <div class="relative shrink-0">
+                <img src="${avatar}" alt="${pName}" class="w-12 h-12 rounded-xl object-cover border border-white/15">
+                <span class="absolute -bottom-1.5 -right-1.5 text-sm">${badge.medal}</span>
+              </div>
+              <div class="min-w-0">
+                <div class="flex items-center gap-1.5">
+                  <span class="px-2 py-0.5 rounded-md text-[10px] font-black ${badge.ring}">${badge.label}</span>
+                  <span class="text-[10px] text-sky-400 font-bold truncate">🏆 ${item.tournament}</span>
+                </div>
+                <p class="text-sm font-extrabold text-white truncate mt-1">${pName}</p>
+                <p class="text-[11px] text-slate-400 font-semibold">UID: <span class="text-slate-200 select-all">${item.uid}</span></p>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function extractYouTubeId(url) {
+      if (!url) return null;
+      const m = url.match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?v=|embed\/|shorts\/|live\/))([a-zA-Z0-9_-]{11})/);
+      return m ? m[1] : null;
+    }
+
+    function renderMediaSections() {
+      const media = getStore('np_media_items', DEFAULT_MEDIA);
+      const videos = media.filter(m => m.type === 'video');
+      const shorts = media.filter(m => m.type === 'short');
+
+      const renderVideoCard = (item) => {
+        const ytId = extractYouTubeId(item.url);
+        const thumb = item.thumb || (ytId ? `https://img.youtube.com/vi/${ytId}/hqdefault.jpg` : 'https://images.unsplash.com/photo-1542751371-adc38448a05e?auto=format&fit=crop&w=900&q=80');
+        return `
+          <a href="${item.url}" target="_blank" class="btn-press block rounded-2xl bg-[#0f172a] border border-white/10 overflow-hidden">
+            <div class="relative aspect-video bg-slate-900">
+              <img src="${thumb}" alt="${item.title}" class="w-full h-full object-cover">
+              <div class="absolute inset-0 flex items-center justify-center bg-black/25">
+                <div class="w-11 h-11 rounded-full bg-sky-500/90 text-slate-950 flex items-center justify-center shadow-lg">
+                  <svg class="w-5 h-5 ml-0.5" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+                </div>
+              </div>
+            </div>
+            <div class="p-3">
+              <h3 class="text-sm font-bold text-white line-clamp-1">${item.title}</h3>
+              <p class="text-[11px] text-slate-400 mt-0.5">@NurPlayZx • Tap to watch</p>
+            </div>
+          </a>
+        `;
+      };
+
+      const renderShortCard = (s) => {
+        const ytId = extractYouTubeId(s.url);
+        const thumb = s.thumb || (ytId ? `https://img.youtube.com/vi/${ytId}/hqdefault.jpg` : 'https://images.unsplash.com/photo-1511512578047-dfb367046420?auto=format&fit=crop&w=600&q=80');
+        return `
+          <a href="${s.url}" target="_blank" class="btn-press block rounded-2xl bg-[#0f172a] border border-white/10 overflow-hidden">
+            <div class="relative aspect-[9/14] bg-slate-900">
+              <img src="${thumb}" alt="${s.title}" class="w-full h-full object-cover">
+              <span class="absolute top-2 left-2 px-2 py-0.5 rounded bg-rose-600 text-white text-[9px] font-black">SHORT</span>
+              <div class="absolute inset-x-0 bottom-0 p-2.5 bg-gradient-to-t from-black/95 via-black/60 to-transparent">
+                <p class="text-xs font-bold text-white line-clamp-2">${s.title}</p>
+              </div>
+            </div>
+          </a>
+        `;
+      };
+
+      document.getElementById('homeVideoGrid').innerHTML = videos.slice(0, 2).map(renderVideoCard).join('');
+      document.getElementById('allVideosList').innerHTML = videos.length
+        ? videos.map(renderVideoCard).join('')
+        : '<p class="text-xs text-slate-400 text-center py-6">No videos uploaded yet.</p>';
+
+      document.getElementById('homeShortsGrid').innerHTML = shorts.slice(0, 2).map(renderShortCard).join('');
+      document.getElementById('allShortsGrid').innerHTML = shorts.length
+        ? shorts.map(renderShortCard).join('')
+        : '<p class="col-span-2 text-xs text-slate-400 text-center py-6">No shorts uploaded yet.</p>';
+
+      renderGearStore();
+    }
+
+    function renderGearStore() {
+      const gears = getStore('np_gear_items', DEFAULT_GEAR);
+      const html = gears.length
+        ? gears.map(g => `
+            <div class="rounded-2xl bg-[#0f172a] border border-white/10 p-3 flex flex-col justify-between">
+              <div>
+                <div class="aspect-square rounded-xl bg-slate-900 mb-2 overflow-hidden flex items-center justify-center text-3xl">
+                  ${g.img ? `<img src="${g.img}" alt="${g.name}" class="w-full h-full object-cover">` : (g.icon || '🎮')}
+                </div>
+                <h4 class="text-xs font-bold text-white line-clamp-1">${g.name}</h4>
+                <p class="text-[11px] text-sky-400 font-bold mt-0.5">${g.tag}</p>
+              </div>
+              <a href="${g.url}" target="_blank" class="btn-press mt-2.5 block text-center py-2 rounded-xl bg-sky-500/15 border border-sky-400/30 hover:bg-sky-500/25 text-sky-300 text-xs font-bold">Check Deal ↗</a>
+            </div>
+          `).join('')
+        : '<p class="col-span-2 text-xs text-slate-400 text-center py-6">No products added to Gear Store yet.</p>';
+
+      document.getElementById('gearStoreGrid').innerHTML = html;
+      document.getElementById('homeStoreGrid').innerHTML = gears.length
+        ? gears.slice(0, 2).map(g => `
+            <div class="rounded-2xl bg-[#0f172a] border border-white/10 p-3 flex flex-col justify-between">
+              <div>
+                <div class="h-20 rounded-xl bg-slate-900 mb-2 overflow-hidden flex items-center justify-center text-2xl">
+                  ${g.img ? `<img src="${g.img}" alt="${g.name}" class="w-full h-full object-cover">` : (g.icon || '🎮')}
+                </div>
+                <h4 class="text-xs font-bold text-white line-clamp-1">${g.name}</h4>
+                <p class="text-[11px] text-sky-400 font-bold mt-0.5">${g.tag}</p>
+              </div>
+              <a href="${g.url}" target="_blank" class="btn-press mt-2 block text-center py-1.5 rounded-xl bg-white/10 text-white text-[11px] font-bold">Check Deal ↗</a>
+            </div>
+          `).join('')
+        : '';
+    }
+
+    function renderLiveSection() {
+      const liveCfg = getStore('np_live_cfg', { title: 'Nur PlayZ Official Live Stream', url: 'https://www.youtube.com/@NurPlayZx/live' });
+      document.getElementById('liveStreamTitle').textContent = liveCfg.title;
+      document.getElementById('homeLiveTitle').textContent = liveCfg.title;
+      document.getElementById('liveExternalBtn').href = liveCfg.url;
+      const ytId = extractYouTubeId(liveCfg.url);
+      if (ytId) {
+        document.getElementById('livePlayerFrame').src = `https://www.youtube.com/embed/${ytId}?autoplay=0`;
+      }
+      renderLiveChat();
+    }
+
+    // ==========================================
+    // TOURNAMENT SYSTEM
+    // ==========================================
+    function renderTournaments() {
+      const list = getStore('np_tournaments', DEFAULT_TOURNAMENTS);
+      const regs = getStore('np_tourney_regs', []);
+
+      const renderCard = (t) => {
+        const tId = t.id;
+        const mapText = t.map_info || t.mapInfo || '';
+        const joinedCount = regs.filter(r => (r.tourney_id || r.tourneyId) === tId).length;
+        const left = Math.max(0, (parseInt(t.slots, 10) || 12) - joinedCount);
+        return `
+          <div class="rounded-2xl bg-[#0f172a] border border-sky-400/25 p-4 space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 text-[10px] font-bold">
+                ${left > 0 ? `OPEN • ${left}/${t.slots} SLOTS LEFT` : 'FULL'}
+              </span>
+              <span class="text-xs font-extrabold text-amber-300">Prize: ${t.prize}</span>
+            </div>
+            <div>
+              <h3 class="text-base font-extrabold text-white">${t.title}</h3>
+              <p class="text-xs text-slate-400 mt-0.5">Mode: <strong class="text-sky-300">${t.mode}</strong> • Entry: <strong class="text-white">₹${t.fee}</strong> • ${mapText}</p>
+            </div>
+            <button onclick="openTourneyRegModal('${tId}')" ${left === 0 ? 'disabled' : ''} class="btn-press w-full py-2.5 rounded-xl bg-sky-500 disabled:bg-slate-700 text-slate-950 font-extrabold text-xs">
+              ${left > 0 ? `Register ${t.mode} Now (₹${t.fee})` : 'Slots Full'}
+            </button>
+          </div>
+        `;
+      };
+
+      document.getElementById('tournamentsListContainer').innerHTML = list.length
+        ? list.map(renderCard).join('')
+        : '<p class="text-xs text-slate-400 text-center py-6">No active tournaments right now.</p>';
+
+      document.getElementById('homeTournamentsGrid').innerHTML = list.length
+        ? list.slice(0, 2).map(renderCard).join('')
+        : '<p class="text-xs text-slate-400">No active tournaments right now.</p>';
+
+      renderLeaderboard();
+    }
+
+    function openTourneyRegModal(tourneyId) {
+      const list = getStore('np_tournaments', DEFAULT_TOURNAMENTS);
+      const t = list.find(x => x.id === tourneyId);
+      if (!t) return;
+
+      document.getElementById('regTourneyId').value = t.id;
+      document.getElementById('regTourneyMode').value = t.mode;
+      document.getElementById('regTourneyFee').value = t.fee;
+      document.getElementById('regTourneyTitle').textContent = t.title;
+      document.getElementById('regTourneySubtitle').textContent = `Mode: ${t.mode} • Entry Fee: ₹${t.fee}`;
+      document.getElementById('regFeeDisplay').textContent = `₹${t.fee}`;
+
+      const teamWrap = document.getElementById('teamNameWrapper');
+      const teamInput = document.getElementById('regTeamName');
+      if (t.mode === 'Solo') {
+        teamWrap.classList.add('hidden');
+        teamInput.required = false;
+      } else {
+        teamWrap.classList.remove('hidden');
+        teamInput.required = true;
+      }
+
+      const playerCount = t.mode === 'Solo' ? 1 : (t.mode === 'Duo' ? 2 : 4);
+      let fieldsHtml = '';
+      for (let i = 1; i <= playerCount; i++) {
+        fieldsHtml += `
+          <div class="p-2.5 rounded-xl bg-slate-900/90 border border-white/10 space-y-2">
+            <p class="text-[11px] font-bold text-sky-400">Player ${i} Details *</p>
+            <div class="grid grid-cols-2 gap-2">
+              <input type="text" name="playerName_${i}" required placeholder="In-Game Name" class="bg-slate-950 border border-white/10 rounded-lg px-2.5 py-2 text-white focus:outline-none focus:border-sky-400">
+              <input type="text" name="playerUid_${i}" required inputmode="numeric" placeholder="Game UID" class="bg-slate-950 border border-white/10 rounded-lg px-2.5 py-2 text-white focus:outline-none focus:border-sky-400">
+            </div>
+          </div>
+        `;
+      }
+      document.getElementById('dynamicPlayersContainer').innerHTML = fieldsHtml;
+      openModal('tourneyRegModal');
+    }
+
+    async function submitTourneyRegistration(e) {
+      e.preventDefault();
+      const utr = document.getElementById('regTxnId').value.trim();
+      if (!/^\d{12}$/.test(utr)) {
+        showToast('⚠️ Please enter an exact 12-digit UPI UTR ID');
+        return;
+      }
+
+      const mode = document.getElementById('regTourneyMode').value;
+      const playerCount = mode === 'Solo' ? 1 : (mode === 'Duo' ? 2 : 4);
+      const players = [];
+      for (let i = 1; i <= playerCount; i++) {
+        players.push({
+          name: e.target[`playerName_${i}`].value.trim(),
+          uid: e.target[`playerUid_${i}`].value.trim()
+        });
+      }
+
+      const teamLabel = mode === 'Solo' ? players[0].name : document.getElementById('regTeamName').value.trim();
+      const tourneyTitle = document.getElementById('regTourneyTitle').textContent;
+      const tourneyId = document.getElementById('regTourneyId').value;
+
+      const regObj = {
+        id: 'reg_' + Date.now(),
+        tourney_id: tourneyId,
+        tourney_title: tourneyTitle,
+        mode,
+        team_name: teamLabel,
+        players,
+        contact: document.getElementById('regContact').value.trim(),
+        utr,
+        created_at: new Date().toISOString()
+      };
+
+      const regs = getStore('np_tourney_regs', []);
+      regs.unshift(regObj);
+      setStore('np_tourney_regs', regs);
+
+      document.getElementById('tourneyRegForm').reset();
+      closeModal('tourneyRegModal');
+      renderTournaments();
+      showToast('🏆 Registration Confirmed!');
+
+      if (supabaseClient) {
+        try {
+          await supabaseClient.from('tournament_registrations').insert([regObj]);
+          pushAdminNotification(`🏆 New Slot Booked: ${teamLabel} (${mode}) in ${tourneyTitle} • UTR: ${utr}`);
+        } catch {}
+      }
+    }
+
+    // ==========================================
+    // PROMOTION APPLICATION SYSTEM
+    // ==========================================
+    function openPromoApplyModal() {
+      openModal('promoApplyModal');
+    }
+
+    async function submitPromoApplication(e) {
+      e.preventDefault();
+      const utr = document.getElementById('promoTxnId').value.trim();
+      if (!/^\d{12}$/.test(utr)) {
+        showToast('⚠️ Enter exact 12-digit UPI UTR ID');
+        return;
+      }
+
+      const brand = document.getElementById('promoBrandName').value.trim();
+      const category = document.getElementById('promoCategory').value;
+
+      const appData = {
+        id: 'promo_' + Date.now(),
+        brand_name: brand,
+        category,
+        target_url: document.getElementById('promoTargetUrl').value.trim(),
+        tagline: document.getElementById('promoTagline').value.trim(),
+        image_url: document.getElementById('promoImageUrl').value.trim(),
+        txn_id: utr,
+        contact: document.getElementById('promoContact').value.trim(),
+        status: 'pending',
+        created_at: new Date().toISOString()
+      };
+
+      const existing = getStore('np_promo_apps', []);
+      existing.unshift(appData);
+      setStore('np_promo_apps', existing);
+
+      document.getElementById('promoApplicationForm').reset();
+      closeModal('promoApplyModal');
+      renderAdminAll();
+      showToast('🎉 Promotion Application Sent!');
+
+      if (supabaseClient) {
+        try {
+          await supabaseClient.from('promotion_applications').insert([appData]);
+          pushAdminNotification(`★ New Promotion Request: ${brand} (${category}) • UTR: ${utr}`);
+        } catch {}
+      }
+    }
+
+    // ==========================================
+    // OWNER ADMIN PANEL RENDER & CRUD
+    // ==========================================
+    function openAdminModal() {
+      populateSettingsForm();
+      renderAdminTabsList();
+      renderAdminAll();
+      syncAllFromSupabase(false);
+      openModal('adminModal');
+    }
+
+    function renderAdminAll() {
+      const lbList = getStore('np_leaderboard', DEFAULT_LEADERBOARD)
+        .slice()
+        .sort((a, b) => parseInt(a.rank, 10) - parseInt(b.rank, 10));
+
+      document.getElementById('adminLeaderboardManageList').innerHTML = lbList.length
+        ? lbList.map(item => {
+            const pName = item.player_name || item.playerName || 'Player';
+            const b = getRankBadge(item.rank);
+            return `
+              <div class="p-2.5 rounded-xl bg-slate-900 border border-amber-400/20 flex items-center justify-between gap-2">
+                <div class="min-w-0">
+                  <p class="font-bold text-white truncate">${b.medal} ${b.label}: ${pName} <span class="text-slate-400 font-normal">(UID: ${item.uid})</span></p>
+                  <p class="text-[10px] text-sky-400 truncate">🏆 ${item.tournament}</p>
+                </div>
+                <div class="flex gap-1.5 shrink-0">
+                  <button onclick="adminEditLeaderboardEntry('${item.id}')" class="btn-press px-2.5 py-1 rounded-lg bg-amber-400/20 text-amber-300 font-bold text-[11px]">Edit</button>
+                  <button onclick="adminDeleteLeaderboardEntry('${item.id}')" class="btn-press px-2.5 py-1 rounded-lg bg-rose-500/20 text-rose-300 font-bold text-[11px]">Del</button>
+                </div>
+              </div>
+            `;
+          }).join('')
+        : '<p class="text-slate-400">No leaderboard entries yet.</p>';
+
+      const tourneys = getStore('np_tournaments', DEFAULT_TOURNAMENTS);
+      document.getElementById('adminTourneyManageList').innerHTML = tourneys.length
+        ? tourneys.map(t => `
+            <div class="p-2.5 rounded-xl bg-slate-900 border border-white/10 flex items-center justify-between gap-2">
+              <div class="min-w-0">
+                <p class="font-bold text-white truncate">${t.title}</p>
+                <p class="text-[11px] text-slate-400">${t.mode} • Fee: ₹${t.fee} • Slots: ${t.slots} • Prize: ${t.prize}</p>
+              </div>
+              <button onclick="adminDeleteTournament('${t.id}')" class="btn-press px-2.5 py-1 rounded-lg bg-rose-500/20 text-rose-300 font-bold text-[11px] shrink-0">Delete</button>
+            </div>
+          `).join('')
+        : '<p class="text-slate-400">No tournaments available.</p>';
+
+      const regs = getStore('np_tourney_regs', []);
+      document.getElementById('adminTourneyRegistrationsList').innerHTML = regs.length
+        ? regs.map(r => {
+            const tName = r.team_name || r.teamName || 'Team';
+            const tTitle = r.tourney_title || r.tourneyTitle || 'Tournament';
+            const playersArr = Array.isArray(r.players) ? r.players : [];
+            return `
+              <div class="p-2.5 rounded-xl bg-slate-900 border border-emerald-500/20 space-y-1">
+                <div class="flex justify-between items-center font-bold gap-2">
+                  <span class="text-white truncate">${tName} <span class="text-sky-400">(${r.mode})</span></span>
+                  <div class="flex items-center gap-1.5 shrink-0">
+                    <span class="text-amber-300 text-[11px]">UTR: ${r.utr}</span>
+                    <button onclick="deleteSingleReg('${r.id}')" class="px-1.5 py-0.5 rounded bg-rose-500/20 text-rose-300 text-[10px]">✕</button>
+                  </div>
+                </div>
+                <p class="text-[11px] text-slate-300">${playersArr.map((p, idx) => `P${idx+1}: ${p.name} (${p.uid})`).join(' | ')}</p>
+                <p class="text-[10px] text-slate-400">Match: ${tTitle} • Contact: ${r.contact}</p>
+              </div>
+            `;
+          }).join('')
+        : '<p class="text-slate-400">No player registrations yet.</p>';
+
+      const media = getStore('np_media_items', DEFAULT_MEDIA);
+      document.getElementById('adminMediaManageList').innerHTML = media.map(m => `
+        <div class="p-2.5 rounded-xl bg-slate-900 border border-white/10 flex items-center justify-between gap-2">
+          <div class="min-w-0">
+            <span class="text-[10px] uppercase font-black px-1.5 py-0.5 rounded ${m.type === 'short' ? 'bg-rose-500/20 text-rose-300' : 'bg-sky-500/20 text-sky-300'}">${m.type}</span>
+            <p class="font-bold text-white truncate mt-1">${m.title}</p>
+          </div>
+          <div class="flex gap-1.5 shrink-0">
+            <button onclick="adminEditMedia('${m.id}')" class="btn-press px-2.5 py-1 rounded-lg bg-amber-400/20 text-amber-300 font-bold text-[11px]">Edit</button>
+            <button onclick="adminDeleteMedia('${m.id}')" class="btn-press px-2.5 py-1 rounded-lg bg-rose-500/20 text-rose-300 font-bold text-[11px]">Del</button>
+          </div>
+        </div>
+      `).join('');
+
+      const gears = getStore('np_gear_items', DEFAULT_GEAR);
+      document.getElementById('adminGearManageList').innerHTML = gears.length
+        ? gears.map(g => `
+            <div class="p-2.5 rounded-xl bg-slate-900 border border-white/10 flex items-center justify-between gap-2">
+              <div class="min-w-0">
+                <p class="font-bold text-white truncate">${g.name}</p>
+                <p class="text-[11px] text-sky-400 truncate">${g.tag}</p>
+              </div>
+              <div class="flex gap-1.5 shrink-0">
+                <button onclick="adminEditGear('${g.id}')" class="btn-press px-2.5 py-1 rounded-lg bg-amber-400/20 text-amber-300 font-bold text-[11px]">Edit</button>
+                <button onclick="adminDeleteGear('${g.id}')" class="btn-press px-2.5 py-1 rounded-lg bg-rose-500/20 text-rose-300 font-bold text-[11px]">Del</button>
+              </div>
+            </div>
+          `).join('')
+        : '<p class="text-slate-400">No products in Gear Store yet.</p>';
+
+      const carousel = getStore('np_carousel_promos', DEFAULT_CAROUSEL_PROMOS);
+      document.getElementById('adminCarouselCardsList').innerHTML = carousel.length
+        ? carousel.map(c => `
+            <div class="p-2.5 rounded-xl bg-slate-900 border border-white/10 flex items-center justify-between gap-2">
+              <div class="min-w-0">
+                <p class="font-bold text-white truncate">${c.brand_name}</p>
+                <p class="text-[10px] text-slate-400 truncate">${c.tagline}</p>
+              </div>
+              <button onclick="removeCarouselPromo('${c.id}')" class="btn-press px-2.5 py-1 rounded-lg bg-rose-500/20 text-rose-300 font-bold text-[11px] shrink-0">Remove</button>
+            </div>
+          `).join('')
+        : '<p class="text-slate-400">No carousel cards active.</p>';
+
+      const apps = getStore('np_promo_apps', []);
+      document.getElementById('adminPromoCountBadge').textContent = apps.length;
+      document.getElementById('adminApplicationsList').innerHTML = apps.length
+        ? apps.map(app => `
+            <div class="p-3 rounded-xl bg-slate-900 border border-white/10 space-y-1.5">
+              <div class="flex items-center justify-between">
+                <span class="font-bold text-white">${app.brand_name} <span class="text-sky-400">(${app.category})</span></span>
+                <span class="px-2 py-0.5 rounded text-[10px] font-bold ${app.status === 'approved' ? 'bg-emerald-500/20 text-emerald-300' : 'bg-amber-500/20 text-amber-300'}">${(app.status || 'pending').toUpperCase()}</span>
+              </div>
+              <p class="text-slate-300">${app.tagline}</p>
+              <p class="text-[11px] text-slate-400">Link: <span class="text-sky-300 break-all">${app.target_url}</span></p>
+              <p class="text-[11px] text-slate-400">UTR: <strong class="text-amber-300">${app.txn_id}</strong> • Contact: ${app.contact}</p>
+              <div class="flex gap-2 pt-1">
+                <button onclick="approvePromo('${app.id}')" class="btn-press px-3 py-1.5 rounded-lg bg-emerald-500 text-slate-950 font-bold text-[11px]">Approve & Feature</button>
+                <button onclick="deletePromo('${app.id}')" class="btn-press px-3 py-1.5 rounded-lg bg-rose-500/20 text-rose-300 font-bold text-[11px]">Delete</button>
+              </div>
+            </div>
+          `).join('')
+        : '<p class="text-slate-400">No promotion applications submitted yet.</p>';
+
+      refreshAdminNotificationsUI();
+    }
+
+    // LEADERBOARD CRUD
+    async function adminSaveLeaderboardEntry(e) {
+      e.preventDefault();
+      const list = getStore('np_leaderboard', DEFAULT_LEADERBOARD);
+      const editId = document.getElementById('editLbId').value;
+      const entry = {
+        id: editId || ('lb_' + Date.now()),
+        rank: parseInt(document.getElementById('lbRankSelect').value, 10) || 1,
+        tournament: document.getElementById('lbTourneyInput').value.trim(),
+        player_name: document.getElementById('lbPlayerNameInput').value.trim(),
+        uid: document.getElementById('lbPlayerUidInput').value.trim(),
+        photo: document.getElementById('lbPhotoInput').value.trim()
+      };
+
+      if (editId) {
+        const idx = list.findIndex(x => x.id === editId);
+        if (idx !== -1) list[idx] = entry;
+      } else {
+        list.push(entry);
+      }
+
+      setStore('np_leaderboard', list);
+      resetLeaderboardForm();
+      renderLeaderboard();
+      renderAdminAll();
+      showToast('🏅 Leaderboard Saved to Cloud!');
+
+      if (supabaseClient) {
+        try { await supabaseClient.from('leaderboard').upsert([entry]); } catch {}
+      }
+    }
+
+    function adminEditLeaderboardEntry(id) {
+      const item = getStore('np_leaderboard', DEFAULT_LEADERBOARD).find(x => x.id === id);
+      if (!item) return;
+      document.getElementById('lbFormHeading').textContent = '✏️ Edit Leaderboard Winner';
+      document.getElementById('editLbId').value = item.id;
+      document.getElementById('lbRankSelect').value = String(item.rank);
+      document.getElementById('lbTourneyInput').value = item.tournament;
+      document.getElementById('lbPlayerNameInput').value = item.player_name || item.playerName || '';
+      document.getElementById('lbPlayerUidInput').value = item.uid;
+      document.getElementById('lbPhotoInput').value = item.photo || '';
+    }
+
+    async function adminDeleteLeaderboardEntry(id) {
+      const list = getStore('np_leaderboard', DEFAULT_LEADERBOARD).filter(x => x.id !== id);
+      setStore('np_leaderboard', list);
+      renderLeaderboard();
+      renderAdminAll();
+      showToast('Leaderboard entry removed');
+
+      if (supabaseClient) {
+        try { await supabaseClient.from('leaderboard').delete().eq('id', id); } catch {}
+      }
+    }
+
+    function resetLeaderboardForm() {
+      document.getElementById('lbFormHeading').textContent = '🏅 Add / Edit Leaderboard Winner (1st / 2nd / 3rd)';
+      document.getElementById('editLbId').value = '';
+      document.getElementById('lbRankSelect').value = '1';
+      document.getElementById('lbTourneyInput').value = '';
+      document.getElementById('lbPlayerNameInput').value = '';
+      document.getElementById('lbPlayerUidInput').value = '';
+      document.getElementById('lbPhotoInput').value = '';
+    }
+
+    // TOURNAMENT CRUD
+    async function adminCreateTournament(e) {
+      e.preventDefault();
+      const tourneys = getStore('np_tournaments', DEFAULT_TOURNAMENTS);
+      const newT = {
+        id: 't_' + Date.now(),
+        title: document.getElementById('newTourneyTitle').value.trim(),
+        mode: document.getElementById('newTourneyMode').value,
+        fee: parseInt(document.getElementById('newTourneyFee').value, 10) || 0,
+        slots: parseInt(document.getElementById('newTourneySlots').value, 10) || 12,
+        prize: document.getElementById('newTourneyPrize').value.trim(),
+        map_info: document.getElementById('newTourneyMap').value.trim()
+      };
+      tourneys.unshift(newT);
+      setStore('np_tournaments', tourneys);
+      e.target.reset();
+      renderTournaments();
+      renderAdminAll();
+      showToast('🏆 Tournament Published to Cloud!');
+
+      if (supabaseClient) {
+        try { await supabaseClient.from('tournaments').upsert([newT]); } catch {}
+      }
+    }
+
+    async function adminDeleteTournament(id) {
+      const tourneys = getStore('np_tournaments', DEFAULT_TOURNAMENTS).filter(t => t.id !== id);
+      setStore('np_tournaments', tourneys);
+      renderTournaments();
+      renderAdminAll();
+      showToast('Tournament deleted');
+
+      if (supabaseClient) {
+        try { await supabaseClient.from('tournaments').delete().eq('id', id); } catch {}
+      }
+    }
+
+    async function deleteSingleReg(id) {
+      const regs = getStore('np_tourney_regs', []).filter(r => r.id !== id);
+      setStore('np_tourney_regs', regs);
+      renderTournaments();
+      renderAdminAll();
+      showToast('Registration removed');
+
+      if (supabaseClient) {
+        try { await supabaseClient.from('tournament_registrations').delete().eq('id', id); } catch {}
+      }
+    }
+
+    async function clearAllTourneyRegs() {
+      setStore('np_tourney_regs', []);
+      renderTournaments();
+      renderAdminAll();
+      showToast('All registrations cleared');
+
+      if (supabaseClient) {
+        try { await supabaseClient.from('tournament_registrations').delete().neq('id', ''); } catch {}
+      }
+    }
+
+    // MEDIA CRUD
+    async function adminSaveMediaItem(e) {
+      e.preventDefault();
+      const media = getStore('np_media_items', DEFAULT_MEDIA);
+      const editId = document.getElementById('editMediaId').value;
+      const item = {
+        id: editId || ('m_' + Date.now()),
+        type: document.getElementById('mediaTypeSelect').value,
+        title: document.getElementById('mediaTitleInput').value.trim(),
+        url: document.getElementById('mediaLinkInput').value.trim(),
+        thumb: document.getElementById('mediaThumbInput').value.trim()
+      };
+
+      if (editId) {
+        const idx = media.findIndex(m => m.id === editId);
+        if (idx !== -1) media[idx] = item;
+      } else {
+        media.unshift(item);
+      }
+
+      setStore('np_media_items', media);
+      resetMediaForm();
+      renderMediaSections();
+      renderAdminAll();
+      showToast('✓ Saved to Cloud!');
+
+      if (supabaseClient) {
+        try { await supabaseClient.from('media_items').upsert([item]); } catch {}
+      }
+    }
+
+    function adminEditMedia(id) {
+      const item = getStore('np_media_items', DEFAULT_MEDIA).find(m => m.id === id);
+      if (!item) return;
+      document.getElementById('mediaFormHeading').textContent = '✏️ Edit Video / Short';
+      document.getElementById('editMediaId').value = item.id;
+      document.getElementById('mediaTypeSelect').value = item.type;
+      document.getElementById('mediaTitleInput').value = item.title;
+      document.getElementById('mediaLinkInput').value = item.url;
+      document.getElementById('mediaThumbInput').value = item.thumb || '';
+    }
+
+    async function adminDeleteMedia(id) {
+      const media = getStore('np_media_items', DEFAULT_MEDIA).filter(m => m.id !== id);
+      setStore('np_media_items', media);
+      renderMediaSections();
+      renderAdminAll();
+      showToast('Deleted media item');
+
+      if (supabaseClient) {
+        try { await supabaseClient.from('media_items').delete().eq('id', id); } catch {}
+      }
+    }
+
+    function resetMediaForm() {
+      document.getElementById('mediaFormHeading').textContent = '+ Add Video or Short';
+      document.getElementById('editMediaId').value = '';
+      document.getElementById('mediaTitleInput').value = '';
+      document.getElementById('mediaLinkInput').value = '';
+      document.getElementById('mediaThumbInput').value = '';
+    }
+
+    // GEAR STORE CRUD
+    async function adminSaveGearItem(e) {
+      e.preventDefault();
+      const gears = getStore('np_gear_items', DEFAULT_GEAR);
+      const editId = document.getElementById('editGearId').value;
+      const item = {
+        id: editId || ('g_' + Date.now()),
+        name: document.getElementById('gearNameInput').value.trim(),
+        tag: document.getElementById('gearPriceTagInput').value.trim(),
+        url: document.getElementById('gearUrlInput').value.trim(),
+        img: document.getElementById('gearImgInput').value.trim(),
+        icon: '🎮'
+      };
+
+      if (editId) {
+        const idx = gears.findIndex(g => g.id === editId);
+        if (idx !== -1) gears[idx] = item;
+      } else {
+        gears.unshift(item);
+      }
+
+      setStore('np_gear_items', gears);
+      resetGearForm();
+      renderGearStore();
+      renderAdminAll();
+      showToast('🛍️ Gear Store Saved to Cloud!');
+
+      if (supabaseClient) {
+        try { await supabaseClient.from('gear_store').upsert([item]); } catch {}
+      }
+    }
+
+    function adminEditGear(id) {
+      const g = getStore('np_gear_items', DEFAULT_GEAR).find(x => x.id === id);
+      if (!g) return;
+      document.getElementById('gearFormHeading').textContent = '✏️ Edit Store Product';
+      document.getElementById('editGearId').value = g.id;
+      document.getElementById('gearNameInput').value = g.name;
+      document.getElementById('gearPriceTagInput').value = g.tag;
+      document.getElementById('gearUrlInput').value = g.url;
+      document.getElementById('gearImgInput').value = g.img || '';
+    }
+
+    async function adminDeleteGear(id) {
+      const gears = getStore('np_gear_items', DEFAULT_GEAR).filter(g => g.id !== id);
+      setStore('np_gear_items', gears);
+      renderGearStore();
+      renderAdminAll();
+      showToast('Product deleted');
+
+      if (supabaseClient) {
+        try { await supabaseClient.from('gear_store').delete().eq('id', id); } catch {}
+      }
+    }
+
+    function resetGearForm() {
+      document.getElementById('gearFormHeading').textContent = '+ Add / Edit Gear Store Item';
+      document.getElementById('editGearId').value = '';
+      document.getElementById('gearNameInput').value = '';
+      document.getElementById('gearPriceTagInput').value = '';
+      document.getElementById('gearUrlInput').value = '';
+      document.getElementById('gearImgInput').value = '';
+    }
+
+    // LIVE & CHAT
+    function saveAdminLiveStream() {
+      const title = document.getElementById('adminLiveTitle').value.trim() || 'Nur PlayZ Official Live Stream';
+      const url = document.getElementById('adminLiveUrl').value.trim() || 'https://www.youtube.com/@NurPlayZx/live';
+      setStore('np_live_cfg', { title, url });
+      renderLiveSection();
+      showToast('🔴 Live Stream Updated!');
+    }
+
+    async function clearLiveChat() {
+      setStore('np_live_chat', []);
+      renderLiveChat();
+      showToast('Live chat cleared');
+
+      if (supabaseClient) {
+        try { await supabaseClient.from('live_chat_messages').delete().neq('id', ''); } catch {}
+      }
+    }
+
+    // PROMOTIONS & CLOUD CAROUSEL (Dedicated carousel_promos table + fallback sync)
+    async function saveCarouselCardsList(carousel) {
+      setStore('np_carousel_promos', carousel);
+      localStorage.setItem('np_carousel_updated_at', String(Date.now()));
+      renderPromotionCarousel();
+      renderAdminAll();
+
+      if (supabaseClient) {
+        try {
+          const rows = carousel.map((c, idx) => ({
+            id: c.id,
+            brand_name: c.brand_name,
+            category: c.category || 'Partner',
+            tagline: c.tagline,
+            target_url: c.target_url,
+            image_url: c.image_url || '',
+            sort_order: idx
+          }));
+          if (rows.length) {
+            const { error } = await supabaseClient.from('carousel_promos').upsert(rows);
+            if (!error) {
+              localStorage.setItem('np_carousel_cloud_synced', 'true');
+            }
+          }
+        } catch {}
+      }
+    }
+
+    async function approvePromo(id) {
+      const apps = getStore('np_promo_apps', []);
+      const target = apps.find(a => a.id === id);
+      if (!target) return;
+      target.status = 'approved';
+      setStore('np_promo_apps', apps);
+
+      const carousel = getStore('np_carousel_promos', DEFAULT_CAROUSEL_PROMOS);
+      const newCard = {
+        id: 'cp_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5),
+        brand_name: target.brand_name,
+        category: target.category || 'Featured',
+        tagline: target.tagline,
+        target_url: target.target_url,
+        image_url: target.image_url || ''
+      };
+      carousel.unshift(newCard);
+      await saveCarouselCardsList(carousel);
+      showToast('✓ Approved & Added to Carousel!');
+
+      if (supabaseClient) {
+        try { await supabaseClient.from('promotion_applications').update({ status: 'approved' }).eq('id', id); } catch {}
+      }
+    }
+
+    function updateManualPromoPreview() {
+      const val = (document.getElementById('manualPromoImg').value || '').trim();
+      const wrap = document.getElementById('manualPromoPreviewWrap');
+      const img = document.getElementById('manualPromoPreviewImg');
+      if (!wrap || !img) return;
+      if (val) {
+        img.src = val;
+        wrap.classList.remove('hidden');
+      } else {
+        wrap.classList.add('hidden');
+      }
+    }
+
+    async function adminAddCarouselPromo(e) {
+      e.preventDefault();
+      const titleVal = document.getElementById('manualPromoTitle').value.trim();
+      const urlVal = document.getElementById('manualPromoUrl').value.trim();
+      const descVal = document.getElementById('manualPromoDesc').value.trim();
+      const rawImgVal = document.getElementById('manualPromoImg').value.trim();
+      if (!titleVal || !urlVal || !descVal) return;
+
+      const finalThumb = resolvePromoThumb(rawImgVal, urlVal);
+      const carousel = getStore('np_carousel_promos', DEFAULT_CAROUSEL_PROMOS);
+      const newCard = {
+        id: 'cp_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5),
+        brand_name: titleVal,
+        target_url: urlVal,
+        tagline: descVal,
+        image_url: finalThumb,
+        category: 'Partner'
+      };
+      carousel.unshift(newCard);
+      e.target.reset();
+      updateManualPromoPreview();
+      await saveCarouselCardsList(carousel);
+
+      const carEl = document.getElementById('featuredPromoCarousel');
+      if (carEl) carEl.scrollTo({ left: 0, behavior: 'smooth' });
+      showToast('📌 Added Slide Card with Thumbnail!');
+    }
+
+    async function removeCarouselPromo(id) {
+      const carousel = getStore('np_carousel_promos', DEFAULT_CAROUSEL_PROMOS).filter(c => c.id !== id);
+      setStore('np_carousel_promos', carousel);
+      renderPromotionCarousel();
+      renderAdminAll();
+      showToast('Carousel card removed');
+
+      if (supabaseClient) {
+        try { await supabaseClient.from('carousel_promos').delete().eq('id', id); } catch {}
+      }
+    }
+
+    async function deletePromo(id) {
+      const apps = getStore('np_promo_apps', []).filter(a => a.id !== id);
+      setStore('np_promo_apps', apps);
+      renderAdminAll();
+      showToast('Promotion deleted');
+
+      if (supabaseClient) {
+        try { await supabaseClient.from('promotion_applications').delete().eq('id', id); } catch {}
+      }
+    }
+
+    // ==========================================
+    // AUTH & STRICT ADMIN ACCESS
+    // ==========================================
+    function openAuthModal() {
+      openModal('authModal');
+    }
+
+    function setUserSession(email) {
+      localStorage.setItem('np_user_email', email);
+      document.getElementById('authBtnText').textContent = email.split('@')[0];
+      document.getElementById('loggedUserEmail').textContent = email;
+      document.getElementById('loginFormBox').classList.add('hidden');
+      document.getElementById('loggedInUserBox').classList.remove('hidden');
+
+      if (email.toLowerCase() === ADMIN_EMAIL.toLowerCase()) {
+        document.getElementById('adminGearBtn').classList.remove('hidden');
+        syncAllFromSupabase(false);
+      } else {
+        document.getElementById('adminGearBtn').classList.add('hidden');
+      }
+      refreshAdminNotificationsUI();
+    }
+
+    function signInWithEmail(e) {
+      e.preventDefault();
+      const email = document.getElementById('loginEmail').value.trim();
+      if (!email) return;
+      setUserSession(email);
+      closeModal('authModal');
+      showToast('✓ Signed in as ' + email);
+    }
+
+    async function finalizeSupabaseSession(session) {
+      if (!session || !session.user) return false;
+      const user = session.user;
+      const email =
+        user.email ||
+        (user.user_metadata && (user.user_metadata.email || user.user_metadata.preferred_username)) ||
+        (user.identities && user.identities[0] && user.identities[0].identity_data && user.identities[0].identity_data.email) ||
+        '';
+      const displayName =
+        (user.user_metadata && (user.user_metadata.full_name || user.user_metadata.name || user.user_metadata.user_name || user.user_metadata.global_name)) ||
+        (email ? email.split('@')[0] : 'Player');
+
+      localStorage.setItem('np_user_email', email || displayName);
+      localStorage.setItem('np_user_name', displayName);
+      document.getElementById('authBtnText').textContent = displayName;
+      document.getElementById('loggedUserEmail').textContent = email ? `${displayName} (${email})` : displayName;
+      document.getElementById('loginFormBox').classList.add('hidden');
+      document.getElementById('loggedInUserBox').classList.remove('hidden');
+
+      if (email && email.toLowerCase() === ADMIN_EMAIL.toLowerCase()) {
+        document.getElementById('adminGearBtn').classList.remove('hidden');
+        syncAllFromSupabase(false);
+      } else {
+        document.getElementById('adminGearBtn').classList.add('hidden');
+      }
+      refreshAdminNotificationsUI();
+      closeModal('authModal');
+      return true;
+    }
+
+    async function checkOAuthCallbackSession() {
+      if (!supabaseClient) return;
+      try {
+        const href = window.location.href;
+        const hasAuthParams =
+          href.includes('access_token=') ||
+          href.includes('refresh_token=') ||
+          href.includes('code=') ||
+          href.includes('error_description=');
+
+        if (href.includes('error_description=')) {
+          const params = new URLSearchParams(window.location.hash.replace(/^#/, '') || window.location.search.replace(/^\?/, ''));
+          const errMsg = params.get('error_description') || 'OAuth sign-in failed';
+          showToast('⚠️ ' + decodeURIComponent(errMsg));
+        }
+
+        // Handle PKCE code exchange if ?code= is present
+        const urlObj = new URL(window.location.href);
+        const authCode = urlObj.searchParams.get('code');
+        if (authCode && typeof supabaseClient.auth.exchangeCodeForSession === 'function') {
+          const { data, error } = await supabaseClient.auth.exchangeCodeForSession(authCode);
+          if (!error && data && data.session) {
+            await finalizeSupabaseSession(data.session);
+            window.history.replaceState({}, document.title, urlObj.origin + urlObj.pathname + urlObj.search.replace(/([?&])code=[^&]*(&|$)/, (m, p1, p2) => p1 === '?' && p2 ? '?' : (p2 ? p1 : '')).replace(/\?$/, ''));
+            showToast('✓ Signed in successfully!');
+            return;
+          }
+        }
+
+        const { data: sessionData } = await supabaseClient.auth.getSession();
+        if (sessionData && sessionData.session) {
+          const wasOAuthReturn = hasAuthParams;
+          await finalizeSupabaseSession(sessionData.session);
+          if (window.location.hash && (window.location.hash.includes('access_token') || window.location.hash.includes('error_description'))) {
+            window.history.replaceState({}, document.title, window.location.pathname + window.location.search);
+          }
+          if (wasOAuthReturn) {
+            showToast('✓ Signed in successfully!');
+          }
+        }
+      } catch {}
+    }
+
+    async function oauthLogin(provider) {
+      if (!supabaseClient) {
+        showToast('Supabase OAuth ready');
+        return;
+      }
+      try {
+        const cleanRedirect = window.location.origin + window.location.pathname;
+        const { data, error } = await supabaseClient.auth.signInWithOAuth({
+          provider,
+          options: {
+            redirectTo: cleanRedirect,
+            skipBrowserRedirect: true
+          }
+        });
+        if (error) {
+          showToast('⚠️ ' + (error.message || 'OAuth error'));
+          return;
+        }
+        if (data && data.url) {
+          showToast(`Opening ${provider} login...`);
+          window.location.href = data.url;
+        }
+      } catch {
+        showToast('⚠️ Unable to start OAuth login');
+      }
+    }
+
+    function signOutUser() {
+      if (supabaseClient) {
+        Promise.resolve(supabaseClient.auth.signOut()).catch(() => {});
+      }
+      localStorage.removeItem('np_user_email');
+      localStorage.removeItem('np_user_name');
+      document.getElementById('authBtnText').textContent = 'Sign In';
+      document.getElementById('loginFormBox').classList.remove('hidden');
+      document.getElementById('loggedInUserBox').classList.add('hidden');
+      document.getElementById('adminGearBtn').classList.add('hidden');
+      refreshAdminNotificationsUI();
+      closeModal('authModal');
+      showToast('Signed out');
+    }
+
+    // ==========================================
+    // LIVE CHAT & FULL SUPABASE REALTIME SYNC
+    // ==========================================
+    const chatChannel = (typeof BroadcastChannel !== 'undefined') ? new BroadcastChannel('nurplayz_live_chat_sync') : null;
+
+    function mergeChatMessages(incoming) {
+      const current = getStore('np_live_chat', DEFAULT_CHAT);
+      const map = new Map();
+      current.forEach((m, idx) => map.set(m.id || ('local_' + idx), m));
+      incoming.forEach((m, idx) => map.set(m.id || ('inc_' + idx + '_' + (m.text || '')), m));
+      const merged = Array.from(map.values()).slice(-100);
+      setStore('np_live_chat', merged);
+      return merged;
+    }
+
+    function renderLiveChat() {
+      const msgs = getStore('np_live_chat', DEFAULT_CHAT);
+      const box = document.getElementById('chatMessages');
+      if (!box) return;
+      const shouldStickBottom = (box.scrollHeight - box.scrollTop - box.clientHeight) < 80;
+      box.innerHTML = msgs.map(m => `
+        <div class="p-2 rounded-xl bg-white/5 border border-white/5">
+          <span class="font-bold ${m.owner ? 'text-sky-400' : 'text-emerald-400'}">${m.user}:</span>
+          <span class="text-slate-200">${m.text}</span>
+        </div>
+      `).join('');
+      if (shouldStickBottom || msgs.length <= 2) {
+        box.scrollTop = box.scrollHeight;
+      }
+    }
+
+    async function sendChatMessage(e) {
+      e.preventDefault();
+      const input = document.getElementById('chatInput');
+      const raw = input.value.trim();
+      if (!raw) return;
+      const email = localStorage.getItem('np_user_email') || '';
+      const isOwner = email.toLowerCase() === ADMIN_EMAIL.toLowerCase();
+      const user = isOwner ? 'Nur PlayZ (Owner)' : (email ? email.split('@')[0] : 'Player');
+
+      const chatEntry = {
+        id: 'c_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+        user,
+        text: raw.replace(/</g, '&lt;'),
+        owner: isOwner,
+        created_at: new Date().toISOString()
+      };
+
+      const msgs = mergeChatMessages([chatEntry]);
+      setStore('np_live_chat', msgs);
+      if (chatChannel) {
+        try { chatChannel.postMessage({ type: 'chat_update', messages: msgs }); } catch {}
+      }
+
+      input.value = '';
+      renderLiveChat();
+      const box = document.getElementById('chatMessages');
+      if (box) box.scrollTop = box.scrollHeight;
+
+      if (supabaseClient) {
+        try { await supabaseClient.from('live_chat_messages').insert([chatEntry]); } catch {}
+      }
+    }
+
+    async function syncAllFromSupabase(showMsg = false) {
+      if (!supabaseClient) return;
+      try {
+        const [settingsRes, chatRes, tourneyRes, lbRes, gearRes, mediaRes, promoRes, regRes, carouselRes] = await Promise.all([
+          supabaseClient.from('app_settings').select('*').eq('id', 'global').maybeSingle(),
+          supabaseClient.from('live_chat_messages').select('*').order('created_at', { ascending: true }).limit(80),
+          supabaseClient.from('tournaments').select('*').order('created_at', { ascending: false }),
+          supabaseClient.from('leaderboard').select('*').order('rank', { ascending: true }),
+          supabaseClient.from('gear_store').select('*').order('created_at', { ascending: false }),
+          supabaseClient.from('media_items').select('*').order('created_at', { ascending: false }),
+          supabaseClient.from('promotion_applications').select('*').order('created_at', { ascending: false }),
+          supabaseClient.from('tournament_registrations').select('*').order('created_at', { ascending: false }),
+          supabaseClient.from('carousel_promos').select('*').order('sort_order', { ascending: true })
+        ]);
+
+        if (settingsRes && settingsRes.data) {
+          setStore('np_app_settings', settingsRes.data);
+          if (Array.isArray(settingsRes.data.tabs) && settingsRes.data.tabs.length) {
+            setStore('np_tabs_config', settingsRes.data.tabs);
+          }
+          applyAppSettingsToUI();
+          renderDynamicTabs();
+        }
+        if (Array.isArray(chatRes.data) && chatRes.data.length) {
+          mergeChatMessages(chatRes.data);
+          renderLiveChat();
+        }
+        if (Array.isArray(tourneyRes.data) && tourneyRes.data.length) {
+          setStore('np_tournaments', tourneyRes.data);
+          renderTournaments();
+        }
+        if (Array.isArray(lbRes.data) && lbRes.data.length) {
+          setStore('np_leaderboard', lbRes.data);
+          renderLeaderboard();
+        }
+        if (Array.isArray(gearRes.data) && gearRes.data.length) {
+          setStore('np_gear_items', gearRes.data);
+          renderGearStore();
+        }
+        if (Array.isArray(mediaRes.data) && mediaRes.data.length) {
+          setStore('np_media_items', mediaRes.data);
+          renderMediaSections();
+        }
+        if (Array.isArray(promoRes.data)) {
+          const pendingOrUserApps = promoRes.data.filter(p => p.status !== 'featured');
+          setStore('np_promo_apps', pendingOrUserApps);
+        }
+        if (carouselRes && Array.isArray(carouselRes.data) && carouselRes.data.length) {
+          const localCards = getStore('np_carousel_promos', []);
+          const mergedMap = new Map();
+          carouselRes.data.forEach(item => mergedMap.set(item.id, item));
+          // Keep any local card added recently if not yet in cloud response
+          localCards.forEach(item => {
+            if (!mergedMap.has(item.id)) mergedMap.set(item.id, item);
+          });
+          const finalCards = Array.from(mergedMap.values());
+          setStore('np_carousel_promos', finalCards);
+          renderPromotionCarousel();
+        } else {
+          renderPromotionCarousel();
+        }
+        if (Array.isArray(regRes.data)) {
+          setStore('np_tourney_regs', regRes.data);
+          renderTournaments();
+        }
+
+        renderAdminAll();
+        if (showMsg) showToast('☁️ Cloud Synced!');
+      } catch {}
+    }
+
+    if (supabaseClient) {
+      try {
+        supabaseClient
+          .channel('nurplayz_realtime_hub')
+          .on('postgres_changes', { event: '*', schema: 'public', table: 'app_settings' }, () => syncAllFromSupabase(false))
+          .on('postgres_changes', { event: '*', schema: 'public', table: 'live_chat_messages' }, (payload) => {
+            if (payload.new) {
+              mergeChatMessages([payload.new]);
+              renderLiveChat();
+            }
+          })
+          .on('postgres_changes', { event: '*', schema: 'public', table: 'promotion_applications' }, (payload) => {
+            syncAllFromSupabase(false);
+            if (payload.eventType === 'INSERT' && payload.new && payload.new.status !== 'featured') {
+              pushAdminNotification(`★ New Promotion Request: ${payload.new.brand_name}`);
+            }
+          })
+          .on('postgres_changes', { event: '*', schema: 'public', table: 'tournament_registrations' }, (payload) => {
+            syncAllFromSupabase(false);
+            if (payload.eventType === 'INSERT' && payload.new) {
+              pushAdminNotification(`🏆 New Tournament Slot: ${payload.new.team_name} (${payload.new.tourney_title})`);
+            }
+          })
+          .on('postgres_changes', { event: '*', schema: 'public', table: 'leaderboard' }, () => syncAllFromSupabase(false))
+          .on('postgres_changes', { event: '*', schema: 'public', table: 'tournaments' }, () => syncAllFromSupabase(false))
+          .on('postgres_changes', { event: '*', schema: 'public', table: 'gear_store' }, () => syncAllFromSupabase(false))
+          .on('postgres_changes', { event: '*', schema: 'public', table: 'media_items' }, () => syncAllFromSupabase(false))
+          .on('postgres_changes', { event: '*', schema: 'public', table: 'carousel_promos' }, () => syncAllFromSupabase(false))
+          .subscribe();
+      } catch {}
+    }
+
+    if (chatChannel) {
+      chatChannel.onmessage = (ev) => {
+        if (ev.data && ev.data.type === 'chat_update' && Array.isArray(ev.data.messages)) {
+          mergeChatMessages(ev.data.messages);
+          renderLiveChat();
+        }
+      };
+    }
+
+    setInterval(() => {
+      syncAllFromSupabase(false);
+      refreshAdminNotificationsUI();
+    }, 5000);
+
+    // ==========================================
+    // SMART AI ASSISTANT
+    // ==========================================
+    function openAiModal() { openModal('aiModal'); }
+
+    function quickAiPrompt(text) {
+      document.getElementById('aiQuestionInput').value = text;
+      askAiHelper({ preventDefault: () => {} });
+    }
+
+    function generateSmartAiReply(query) {
+      const ql = query.toLowerCase();
+      const isBangla = /[ঀ-৿]/.test(query) || ql.includes('kivabe') || ql.includes('ki') || ql.includes('taka') || ql.includes('korte');
+      const tourneys = getStore('np_tournaments', DEFAULT_TOURNAMENTS);
+      const regs = getStore('np_tourney_regs', []);
+      const lb = getStore('np_leaderboard', DEFAULT_LEADERBOARD).slice().sort((a, b) => parseInt(a.rank, 10) - parseInt(b.rank, 10));
+      const gears = getStore('np_gear_items', DEFAULT_GEAR);
+      const upi = getUpiId();
+
+      if (ql.includes('leader') || ql.includes('rank') || ql.includes('1st') || ql.includes('winner') || ql.includes('লিডারবোর্ড')) {
+        const lines = lb.map(x => `• <strong>#${x.rank} ${x.player_name || x.playerName}</strong> (UID: ${x.uid}) — <em>${x.tournament}</em>`).join('<br>');
+        return isBangla
+          ? `বর্তমান লিডারবোর্ড:<br>${lines || 'এখনো কোনো রেজাল্ট যোগ করা হয়নি।'}`
+          : `Current Tournament Leaderboard:<br>${lines || 'No leaderboard entries yet.'}`;
+      }
+
+      if (ql.includes('tournament') || ql.includes('match') || ql.includes('join') || ql.includes('slot') || ql.includes('solo') || ql.includes('duo') || ql.includes('squad') || ql.includes('টুর্নামেন্ট')) {
+        if (!tourneys.length) {
+          return isBangla
+            ? 'এই মুহূর্তে কোনো নতুন টুর্নামেন্ট চালু নেই। খুব শীঘ্রই নতুন ম্যাচ আসছে!'
+            : 'There are no active tournaments open right now. Stay tuned for the next match announcement!';
+        }
+        const summary = tourneys.map(t => {
+          const left = Math.max(0, t.slots - regs.filter(r => (r.tourney_id || r.tourneyId) === t.id).length);
+          return `• <strong>${t.title}</strong> (${t.mode}) — Entry: ₹${t.fee}, Prize: ${t.prize}, Slots Left: <strong>${left}/${t.slots}</strong>`;
+        }).join('<br>');
+
+        return isBangla
+          ? `বর্তমানে চালু থাকা টুর্নামেন্টগুলো:<br>${summary}<br><br>জয়েন করতে <strong>Tournaments</strong> ট্যাবে গিয়ে Register বাটনে ক্লিক করুন, প্লেয়ারদের নাম ও UID দিন, UPI দিয়ে পেমেন্ট করে ১২ ডিজিটের UTR আইডি দিন।`
+          : `Here are the live tournaments right now:<br>${summary}<br><br>To join, open the <strong>Tournaments</strong> tab, tap Register, enter your In-Game Names & UIDs, pay via UPI, and submit your 12-digit UTR ID!`;
+      }
+
+      if (ql.includes('utr') || ql.includes('upi') || ql.includes('pay') || ql.includes('gpay') || ql.includes('phonepe') || ql.includes('paytm') || ql.includes('পেমেন্ট') || ql.includes('টাকা')) {
+        return isBangla
+          ? `পেমেন্ট করার নিয়ম:<br>১. ফর্মের <strong>Pay Now via UPI App</strong> বাটনে ক্লিক করলে সরাসরি GPay, PhonePe বা Paytm খুলে যাবে (Payee: <strong>Nur PlayZ Esport</strong>, UPI ID: <strong>${upi}</strong>)।<br>২. পেমেন্ট সফল হলে ট্রানজেকশন ডিটেইলস থেকে <strong>১২ ডিজিটের UPI Ref / UTR নম্বর</strong> কপি করে বক্সে বসান।`
+          : `How UPI Payment works:<br>1. Tap <strong>Pay Now via UPI App</strong>—it opens Google Pay, PhonePe, or Paytm for <strong>Nur PlayZ Esport</strong> (<strong>${upi}</strong>).<br>2. After paying, copy the exact <strong>12-digit UPI Ref / UTR Number</strong> and paste it into the form.`;
+      }
+
+      if (ql.includes('store') || ql.includes('gear') || ql.includes('shop') || ql.includes('headphone') || ql.includes('স্টোর')) {
+        const items = gears.map(g => `• <strong>${g.name}</strong> (${g.tag})`).join('<br>');
+        return isBangla
+          ? `<strong>Gear Store</strong>-এ বর্তমানে এই প্রোডাক্টগুলো রয়েছে:<br>${items || 'শীঘ্রই নতুন প্রোডাক্ট আসছে!'}`
+          : `Currently available in the <strong>Gear Store</strong>:<br>${items || 'New gaming gear coming soon!'}`;
+      }
+
+      return isBangla
+        ? 'আমি <strong>Nur PlayZ Pro AI</strong>! টুর্নামেন্টের স্লট, লিডারবোর্ড, UPI পেমেন্ট ও UTR নম্বর, অথবা Gear Store সম্পর্কে প্রশ্ন করুন।'
+        : 'I can help with <strong>Live Tournament Slots</strong>, <strong>Champions Leaderboard</strong>, <strong>UPI & 12-digit UTR verification</strong>, or <strong>Gear Store</strong> deals!';
+    }
+
+    function askAiHelper(e) {
+      e.preventDefault();
+      const input = document.getElementById('aiQuestionInput');
+      const q = input.value.trim();
+      if (!q) return;
+
+      const box = document.getElementById('aiChatBox');
+      box.innerHTML += `<div class="p-2.5 rounded-2xl bg-sky-500/20 border border-sky-400/20 text-sky-100 text-right ml-6">${q.replace(/</g, '&lt;')}</div>`;
+      box.scrollTop = box.scrollHeight;
+
+      const reply = generateSmartAiReply(q);
+      setTimeout(() => {
+        box.innerHTML += `<div class="p-2.5 rounded-2xl bg-white/5 border border-white/10 text-slate-200 leading-relaxed mr-4">${reply}</div>`;
+        box.scrollTop = box.scrollHeight;
+      }, 150);
+      input.value = '';
+    }
+
+    // ==========================================
+    // BOOT INITIALIZATION
+    // ==========================================
+    (function initApp() {
+      applyAppSettingsToUI();
+      renderDynamicTabs();
+      updateFollowUI();
+      updateBellUI();
+      renderPromotionCarousel();
+      renderMediaSections();
+      renderLiveSection();
+      renderTournaments();
+      renderLeaderboard();
+
+      const savedUser = localStorage.getItem('np_user_email');
+      const savedName = localStorage.getItem('np_user_name');
+      if (savedUser) {
+        setUserSession(savedUser);
+        if (savedName) {
+          document.getElementById('authBtnText').textContent = savedName;
+        }
+      } else {
+        refreshAdminNotificationsUI();
+      }
+
+      if (supabaseClient && supabaseClient.auth && typeof supabaseClient.auth.onAuthStateChange === 'function') {
+        supabaseClient.auth.onAuthStateChange((_event, session) => {
+          if (session && session.user) {
+            finalizeSupabaseSession(session);
+          }
+        });
+      }
+
+      checkOAuthCallbackSession();
+      syncAllFromSupabase(false);
+    })();
+  </script>
+</body>
+</html>
