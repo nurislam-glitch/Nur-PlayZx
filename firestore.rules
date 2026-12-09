@@ -1,0 +1,370 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ==========================================
+    // GLOBAL PRIMITIVES
+    // ==========================================
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isAdmin() {
+      return isVerifiedUser() && (
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid)) ||
+        request.auth.token.email == 'nurislam.verify@gmail.com'
+      );
+    }
+
+    function isOptionalString(data, field, maxLen) {
+      return !(field in data) || (data[field] is string && data[field].size() <= maxLen);
+    }
+
+    // ==========================================
+    // VALIDATION BLUEPRINTS
+    // ==========================================
+    function isValidAppSettings(data) {
+      return data.keys().hasAll(['id', 'brand_name', 'upi_id', 'promo_fee', 'updatedAt'])
+        && data.keys().hasOnly([
+          'id', 'brand_name', 'header_subtitle', 'logo_url', 'banner_url',
+          'hero_badge', 'hero_title', 'hero_desc', 'upi_id', 'promo_fee',
+          'announcement', 'live_title', 'live_url', 'tabs', 'updatedAt'
+        ])
+        && data.id == 'global'
+        && data.brand_name is string && data.brand_name.size() >= 1 && data.brand_name.size() <= 80
+        && isOptionalString(data, 'header_subtitle', 100)
+        && isOptionalString(data, 'logo_url', 200000)
+        && isOptionalString(data, 'banner_url', 200000)
+        && isOptionalString(data, 'hero_badge', 100)
+        && isOptionalString(data, 'hero_title', 140)
+        && isOptionalString(data, 'hero_desc', 500)
+        && data.upi_id is string && data.upi_id.size() >= 1 && data.upi_id.size() <= 100
+        && data.promo_fee is number && data.promo_fee >= 0 && data.promo_fee <= 100000
+        && isOptionalString(data, 'announcement', 300)
+        && isOptionalString(data, 'live_title', 160)
+        && isOptionalString(data, 'live_url', 500)
+        && (!('tabs' in data) || (data.tabs is list && data.tabs.size() <= 20 && (data.tabs.size() == 0 || data.tabs[0] is map)))
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidTournament(data) {
+      return data.keys().hasAll(['id', 'title', 'mode', 'fee', 'slots', 'prize', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'title', 'mode', 'fee', 'slots', 'prize', 'map_info', 'createdAt', 'updatedAt'])
+        && isValidId(data.id)
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 140
+        && data.mode in ['Solo', 'Duo', 'Squad']
+        && data.fee is number && data.fee >= 0 && data.fee <= 100000
+        && data.slots is number && data.slots >= 1 && data.slots <= 200
+        && data.prize is string && data.prize.size() >= 1 && data.prize.size() <= 60
+        && isOptionalString(data, 'map_info', 160)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidLeaderboardEntry(data) {
+      return data.keys().hasAll(['id', 'rank', 'tournament', 'player_name', 'uid', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'rank', 'tournament', 'player_name', 'uid', 'photo', 'createdAt', 'updatedAt'])
+        && isValidId(data.id)
+        && data.rank is number && data.rank >= 1 && data.rank <= 100
+        && data.tournament is string && data.tournament.size() >= 1 && data.tournament.size() <= 140
+        && data.player_name is string && data.player_name.size() >= 1 && data.player_name.size() <= 80
+        && data.uid is string && data.uid.size() >= 1 && data.uid.size() <= 40
+        && isOptionalString(data, 'photo', 200000)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidMediaItem(data) {
+      return data.keys().hasAll(['id', 'type', 'title', 'url', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'type', 'title', 'url', 'thumb', 'createdAt', 'updatedAt'])
+        && isValidId(data.id)
+        && data.type in ['video', 'short']
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 200
+        && data.url is string && data.url.size() >= 1 && data.url.size() <= 500
+        && isOptionalString(data, 'thumb', 200000)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidGearItem(data) {
+      return data.keys().hasAll(['id', 'name', 'tag', 'url', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'name', 'tag', 'url', 'img', 'icon', 'createdAt', 'updatedAt'])
+        && isValidId(data.id)
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 120
+        && data.tag is string && data.tag.size() >= 1 && data.tag.size() <= 80
+        && data.url is string && data.url.size() >= 1 && data.url.size() <= 500
+        && isOptionalString(data, 'img', 200000)
+        && isOptionalString(data, 'icon', 16)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidCarouselPromo(data) {
+      return data.keys().hasAll(['id', 'brand_name', 'tagline', 'target_url', 'sort_order', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'brand_name', 'category', 'tagline', 'target_url', 'image_url', 'sort_order', 'createdAt', 'updatedAt'])
+        && isValidId(data.id)
+        && data.brand_name is string && data.brand_name.size() >= 1 && data.brand_name.size() <= 100
+        && isOptionalString(data, 'category', 60)
+        && data.tagline is string && data.tagline.size() >= 1 && data.tagline.size() <= 160
+        && data.target_url is string && data.target_url.size() >= 1 && data.target_url.size() <= 500
+        && isOptionalString(data, 'image_url', 200000)
+        && data.sort_order is number && data.sort_order >= 0 && data.sort_order <= 1000
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidLiveChatMessage(data) {
+      return data.keys().hasAll(['id', 'userId', 'user', 'text', 'owner', 'createdAt'])
+        && data.keys().hasOnly(['id', 'userId', 'user', 'text', 'owner', 'createdAt'])
+        && isValidId(data.id)
+        && data.userId is string && data.userId == request.auth.uid
+        && data.user is string && data.user.size() >= 1 && data.user.size() <= 60
+        && data.text is string && data.text.size() >= 1 && data.text.size() <= 400
+        && data.owner is bool
+        && data.createdAt is timestamp;
+    }
+
+    function isValidTournamentRegistration(data) {
+      return data.keys().hasAll(['id', 'userId', 'tourney_id', 'tourney_title', 'mode', 'team_name', 'players', 'contact', 'utr', 'createdAt'])
+        && data.keys().hasOnly(['id', 'userId', 'tourney_id', 'tourney_title', 'mode', 'team_name', 'players', 'contact', 'utr', 'createdAt'])
+        && isValidId(data.id)
+        && data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128
+        && isValidId(data.tourney_id)
+        && data.tourney_title is string && data.tourney_title.size() >= 1 && data.tourney_title.size() <= 140
+        && data.mode in ['Solo', 'Duo', 'Squad']
+        && data.team_name is string && data.team_name.size() >= 1 && data.team_name.size() <= 80
+        && data.players is list && data.players.size() >= 1 && data.players.size() <= 4 && data.players[0] is map
+        && data.contact is string && data.contact.size() >= 5 && data.contact.size() <= 80
+        && data.utr is string && data.utr.matches('^[0-9]{12}$')
+        && data.createdAt is timestamp;
+    }
+
+    function isValidPromotionApplication(data) {
+      return data.keys().hasAll(['id', 'userId', 'brand_name', 'category', 'target_url', 'tagline', 'txn_id', 'contact', 'status', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'userId', 'brand_name', 'category', 'target_url', 'tagline', 'image_url', 'txn_id', 'contact', 'status', 'createdAt', 'updatedAt'])
+        && isValidId(data.id)
+        && data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128
+        && data.brand_name is string && data.brand_name.size() >= 1 && data.brand_name.size() <= 100
+        && data.category is string && data.category.size() >= 1 && data.category.size() <= 60
+        && data.target_url is string && data.target_url.size() >= 1 && data.target_url.size() <= 500
+        && data.tagline is string && data.tagline.size() >= 1 && data.tagline.size() <= 160
+        && isOptionalString(data, 'image_url', 200000)
+        && data.txn_id is string && data.txn_id.matches('^[0-9]{12}$')
+        && data.contact is string && data.contact.size() >= 5 && data.contact.size() <= 80
+        && data.status in ['pending', 'approved', 'rejected']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidUserProfile(data) {
+      return data.keys().hasAll(['uid', 'email', 'displayName', 'role', 'following', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'email', 'displayName', 'photoURL', 'role', 'following', 'createdAt', 'updatedAt'])
+        && data.uid is string && data.uid.size() >= 1 && data.uid.size() <= 128
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 160
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80
+        && isOptionalString(data, 'photoURL', 500)
+        && data.role in ['player', 'admin']
+        && data.following is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAdminRecord(data) {
+      return data.keys().hasAll(['uid', 'email', 'grantedAt'])
+        && data.keys().hasOnly(['uid', 'email', 'grantedAt'])
+        && data.uid is string && data.uid.size() >= 1 && data.uid.size() <= 128
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 160
+        && data.grantedAt is timestamp;
+    }
+
+    // ==========================================
+    // PUBLIC CATALOG COLLECTIONS (NO PII)
+    // ==========================================
+    match /app_settings/{settingId} {
+      allow get: if isValidId(settingId) && settingId == 'global';
+      allow list: if false;
+      allow create: if isAdmin() && settingId == 'global' && isValidAppSettings(incoming()) && incoming().updatedAt == request.time;
+      allow update: if isAdmin() && settingId == 'global' && isValidAppSettings(incoming()) && incoming().id == existing().id && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'brand_name', 'header_subtitle', 'logo_url', 'banner_url',
+          'hero_badge', 'hero_title', 'hero_desc', 'upi_id', 'promo_fee',
+          'announcement', 'live_title', 'live_url', 'tabs', 'updatedAt'
+        ]);
+      allow delete: if isAdmin() && settingId == 'global';
+    }
+
+    match /tournaments/{tournamentId} {
+      allow get: if isValidId(tournamentId);
+      allow list: if true;
+      allow create: if isAdmin() && isValidId(tournamentId) && isValidTournament(incoming())
+        && incoming().id == tournamentId
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isAdmin() && isValidId(tournamentId) && isValidTournament(incoming())
+        && incoming().id == existing().id
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'mode', 'fee', 'slots', 'prize', 'map_info', 'updatedAt']);
+      allow delete: if isAdmin() && isValidId(tournamentId);
+    }
+
+    match /leaderboard/{entryId} {
+      allow get: if isValidId(entryId);
+      allow list: if true;
+      allow create: if isAdmin() && isValidId(entryId) && isValidLeaderboardEntry(incoming())
+        && incoming().id == entryId
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isAdmin() && isValidId(entryId) && isValidLeaderboardEntry(incoming())
+        && incoming().id == existing().id
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['rank', 'tournament', 'player_name', 'uid', 'photo', 'updatedAt']);
+      allow delete: if isAdmin() && isValidId(entryId);
+    }
+
+    match /media_items/{mediaId} {
+      allow get: if isValidId(mediaId);
+      allow list: if true;
+      allow create: if isAdmin() && isValidId(mediaId) && isValidMediaItem(incoming())
+        && incoming().id == mediaId
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isAdmin() && isValidId(mediaId) && isValidMediaItem(incoming())
+        && incoming().id == existing().id
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['type', 'title', 'url', 'thumb', 'updatedAt']);
+      allow delete: if isAdmin() && isValidId(mediaId);
+    }
+
+    match /gear_store/{gearId} {
+      allow get: if isValidId(gearId);
+      allow list: if true;
+      allow create: if isAdmin() && isValidId(gearId) && isValidGearItem(incoming())
+        && incoming().id == gearId
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isAdmin() && isValidId(gearId) && isValidGearItem(incoming())
+        && incoming().id == existing().id
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'tag', 'url', 'img', 'icon', 'updatedAt']);
+      allow delete: if isAdmin() && isValidId(gearId);
+    }
+
+    match /carousel_promos/{promoId} {
+      allow get: if isValidId(promoId);
+      allow list: if true;
+      allow create: if isAdmin() && isValidId(promoId) && isValidCarouselPromo(incoming())
+        && incoming().id == promoId
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isAdmin() && isValidId(promoId) && isValidCarouselPromo(incoming())
+        && incoming().id == existing().id
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['brand_name', 'category', 'tagline', 'target_url', 'image_url', 'sort_order', 'updatedAt']);
+      allow delete: if isAdmin() && isValidId(promoId);
+    }
+
+    match /live_chat_messages/{messageId} {
+      allow get: if isValidId(messageId);
+      allow list: if true;
+      allow create: if isVerifiedUser() && isValidId(messageId) && isValidLiveChatMessage(incoming())
+        && incoming().id == messageId
+        && incoming().userId == request.auth.uid
+        && incoming().owner == isAdmin()
+        && incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isValidId(messageId) && (isAdmin() || (isVerifiedUser() && existing().userId == request.auth.uid));
+    }
+
+    // ==========================================
+    // PRIVATE / PII COLLECTIONS (STRICT OWNER OR ADMIN)
+    // ==========================================
+    match /tournament_registrations/{regId} {
+      allow get: if isValidId(regId) && (isAdmin() || (isVerifiedUser() && existing().userId == request.auth.uid));
+      allow list: if isAdmin() || (isVerifiedUser() && resource.data.userId == request.auth.uid);
+      allow create: if isVerifiedUser() && isValidId(regId) && isValidTournamentRegistration(incoming())
+        && incoming().id == regId
+        && incoming().userId == request.auth.uid
+        && incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isValidId(regId) && (isAdmin() || (isVerifiedUser() && existing().userId == request.auth.uid));
+    }
+
+    match /promotion_applications/{appId} {
+      allow get: if isValidId(appId) && (isAdmin() || (isVerifiedUser() && existing().userId == request.auth.uid));
+      allow list: if isAdmin() || (isVerifiedUser() && resource.data.userId == request.auth.uid);
+      allow create: if isVerifiedUser() && isValidId(appId) && isValidPromotionApplication(incoming())
+        && incoming().id == appId
+        && incoming().userId == request.auth.uid
+        && incoming().status == 'pending'
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isAdmin() && isValidId(appId) && isValidPromotionApplication(incoming())
+        && incoming().id == existing().id
+        && incoming().userId == existing().userId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']);
+      allow delete: if isValidId(appId) && (isAdmin() || (isVerifiedUser() && existing().userId == request.auth.uid));
+    }
+
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isVerifiedUser() && isOwner(userId) && isValidId(userId) && isValidUserProfile(incoming())
+        && incoming().uid == request.auth.uid
+        && incoming().email == request.auth.token.email
+        && incoming().role == 'player'
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser() && isValidId(userId) && isValidUserProfile(incoming())
+        && incoming().uid == existing().uid
+        && incoming().email == existing().email
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'photoURL', 'role', 'following', 'updatedAt'])) ||
+          (isOwner(userId) && incoming().role == existing().role && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'photoURL', 'following', 'updatedAt']))
+        );
+      allow delete: if isAdmin() && isValidId(userId);
+    }
+
+    match /admins/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isAdmin() && isValidId(userId) && isValidAdminRecord(incoming())
+        && incoming().uid == userId
+        && incoming().grantedAt == request.time;
+      allow update: if false;
+      allow delete: if isAdmin() && isValidId(userId);
+    }
+  }
+}

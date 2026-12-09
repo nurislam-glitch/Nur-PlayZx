@@ -31,6 +31,11 @@ const BLOCKED_FILES = new Set([
   'package-lock.json',
   'metadata.json',
   'bun.lock',
+  'eslint.config.mjs',
+  'firestore.rules',
+  'firestore.rules.test.ts',
+  'security_spec.md',
+  'firebase-blueprint.json',
 ]);
 
 const MIME_TYPES = {

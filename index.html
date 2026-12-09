@@ -6,7 +6,7 @@
   <title>Nur PlayZ — Official Esports & Creator Hub</title>
   <meta name="description" content="Official Esports & Creator Hub for Nur PlayZ." />
   <script src="https://cdn.tailwindcss.com"></script>
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script type="module" src="/firebase-client.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
   <style>
@@ -360,9 +360,9 @@
         <div class="flex items-center justify-between">
           <span class="text-xs font-extrabold text-sky-400 flex items-center gap-1.5">
             <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
-            Live Arena Chat (Supabase Sync)
+            Live Arena Chat (Firebase Cloud)
           </span>
-          <button onclick="syncAllFromSupabase(true)" class="text-[10px] text-sky-400 font-bold">↻ Sync Cloud</button>
+          <button onclick="syncAllFromFirebase(true)" class="text-[10px] text-sky-400 font-bold">↻ Sync Cloud</button>
         </div>
         <div id="chatMessages" class="h-52 overflow-y-auto space-y-2 pr-1 text-xs"></div>
         <form onsubmit="sendChatMessage(event)" class="flex gap-2">
@@ -504,7 +504,7 @@
             <input type="text" id="promoImageUrl" placeholder="Paste image link or upload →" class="flex-1 bg-slate-900 border border-white/10 rounded-xl px-3 py-2 text-white focus:outline-none focus:border-sky-400">
             <label class="btn-press px-3 py-2 rounded-xl bg-white/10 border border-white/15 text-slate-200 font-semibold cursor-pointer shrink-0 flex items-center">
               📁 Upload
-              <input type="file" accept="image/*" onchange="handleMobileImageUpload(event, 'promoImageUrl')" class="hidden">
+              <input type="file" accept="image/*" onchange="handleCloudImageUpload(event, 'promoImageUrl')" class="hidden">
             </label>
           </div>
         </div>
@@ -595,7 +595,7 @@
       <div class="flex items-center justify-between border-b border-white/10 pb-3">
         <div>
           <h3 class="text-base font-extrabold text-amber-300">⚙️ Nur PlayZ Owner Control Panel</h3>
-          <p class="text-[11px] text-slate-400">All settings sync to Supabase Cloud for every user</p>
+          <p class="text-[11px] text-slate-400">All settings sync to Google Cloud Firebase for every user</p>
         </div>
         <button onclick="closeModal('adminModal')" class="btn-press w-8 h-8 rounded-full bg-white/10 text-slate-300 flex items-center justify-center font-bold">✕</button>
       </div>
@@ -608,7 +608,7 @@
         <button onclick="switchAdminSection('promos')" data-admin-tab="promos" class="admin-tab-btn px-3 py-1.5 rounded-lg bg-white/10 text-slate-300 shrink-0">★ Promotions <span id="adminPromoCountBadge" class="ml-1 px-1.5 py-0.2 rounded-full bg-rose-500 text-white text-[9px]">0</span></button>
       </div>
 
-      <!-- ADMIN SECTION 0: APP SETTINGS, LOGO, BANNER, DESCRIPTION & TABS MANAGER (SUPABASE SYNCED!) -->
+      <!-- ADMIN SECTION 0: APP SETTINGS, LOGO, BANNER, DESCRIPTION & TABS MANAGER (FIREBASE SYNCED!) -->
       <div id="admin-sec-settings" class="admin-sec space-y-4 text-xs">
         <form onsubmit="saveCloudAppSettings(event)" class="p-3.5 rounded-2xl bg-slate-900 border border-amber-400/25 space-y-3">
           <p class="font-extrabold text-amber-300">🌐 Global App Identity, Logo, Banner & Description (Cloud Sync)</p>
@@ -887,7 +887,7 @@
         <div class="space-y-2">
           <div class="flex items-center justify-between">
             <h4 class="font-extrabold text-amber-300">User Submitted Promotion Applications</h4>
-            <button onclick="syncAllFromSupabase(true)" class="text-sky-400 font-semibold">↻ Refresh Cloud</button>
+            <button onclick="syncAllFromFirebase(true)" class="text-sky-400 font-semibold">↻ Refresh Cloud</button>
           </div>
           <div id="adminApplicationsList" class="space-y-2"></div>
         </div>
@@ -895,8 +895,8 @@
     </div>
   </div>
 
-  <!-- MODAL 4: AUTHENTICATION -->
-  <div id="authModal" class="modal-backdrop fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4">
+  <!-- MODAL 4: AUTHENTICATION (FIREBASE GOOGLE SIGN-IN) -->
+  <div id="authModal" onclick="if (event.target.id === 'authModal') closeModal('authModal');" class="modal-backdrop fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4">
     <div class="modal-sheet w-full max-w-sm rounded-3xl bg-[#0f172a] border border-white/15 p-5 shadow-2xl space-y-4">
       <div class="flex items-center justify-between">
         <h3 class="text-base font-extrabold text-white">Account Sign In</h3>
@@ -904,25 +904,37 @@
       </div>
 
       <div id="loggedInUserBox" class="hidden space-y-3 text-xs">
-        <div class="p-3 rounded-2xl bg-white/5 border border-white/10">
-          <p class="text-slate-400">Signed in as</p>
-          <p id="loggedUserEmail" class="font-bold text-white text-sm mt-0.5"></p>
+        <div class="p-3.5 rounded-2xl bg-white/5 border border-white/10 flex items-center gap-3">
+          <img id="loggedUserAvatar" src="" alt="Avatar" class="hidden w-10 h-10 rounded-full object-cover border border-sky-400/40 shrink-0">
+          <div class="min-w-0 flex-1">
+            <div class="flex items-center gap-1.5">
+              <p class="text-slate-400 text-[11px]">Signed in with Google</p>
+              <span id="loggedUserRoleBadge" class="px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 text-[9px] font-black uppercase">Member</span>
+            </div>
+            <p id="loggedUserEmail" class="font-bold text-white text-sm mt-0.5 truncate"></p>
+          </div>
         </div>
         <button onclick="signOutUser()" class="btn-press w-full py-2.5 rounded-xl bg-rose-500/20 border border-rose-500/40 text-rose-300 font-bold">Sign Out</button>
       </div>
 
       <div id="loginFormBox" class="space-y-3 text-xs">
-        <form onsubmit="signInWithEmail(event)" class="space-y-2.5">
-          <input type="email" id="loginEmail" required placeholder="Enter your email address" class="w-full bg-slate-900 border border-white/10 rounded-xl px-3 py-2.5 text-white focus:outline-none focus:border-sky-400">
-          <input type="password" id="loginPassword" required placeholder="Password" class="w-full bg-slate-900 border border-white/10 rounded-xl px-3 py-2.5 text-white focus:outline-none focus:border-sky-400">
-          <button type="submit" class="btn-press w-full py-2.5 rounded-xl bg-sky-500 text-slate-950 font-extrabold">Sign In / Register</button>
-        </form>
+        <p class="text-slate-300 leading-relaxed">
+          Sign in securely with your Google account to join Live Arena Chat, register for tournaments, submit promotions, or access the Owner Admin Panel.
+        </p>
 
-        <div class="grid grid-cols-3 gap-2 pt-1">
-          <button onclick="oauthLogin('google')" class="btn-press py-2 rounded-xl bg-white/10 hover:bg-white/15 text-white font-semibold">Google</button>
-          <button onclick="oauthLogin('discord')" class="btn-press py-2 rounded-xl bg-indigo-500/20 border border-indigo-500/30 text-indigo-300 font-semibold">Discord</button>
-          <button onclick="oauthLogin('facebook')" class="btn-press py-2 rounded-xl bg-blue-500/20 border border-blue-500/30 text-blue-300 font-semibold">Facebook</button>
-        </div>
+        <button type="button" id="googleSignInBtn" onclick="signInWithGoogleAccount()" class="btn-press w-full py-3 px-4 rounded-xl bg-white hover:bg-slate-100 text-slate-900 font-extrabold text-xs flex items-center justify-center gap-2.5 shadow-lg">
+          <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24">
+            <path fill="#4285F4" d="M23.745 12.27c0-.79-.07-1.54-.19-2.27h-11.3v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58v3h3.86c2.26-2.09 3.56-5.17 3.56-8.82z"/>
+            <path fill="#34A853" d="M12.255 24c3.24 0 5.95-1.08 7.93-2.91l-3.86-3c-1.08.72-2.45 1.16-4.07 1.16-3.13 0-5.78-2.11-6.73-4.96h-3.98v3.09C3.515 21.3 7.565 24 12.255 24z"/>
+            <path fill="#FBBC05" d="M5.525 14.29c-.25-.72-.38-1.49-.38-2.29s.14-1.57.38-2.29V6.62h-3.98a11.86 11.86 0 0 0 0 10.76l3.98-3.09z"/>
+            <path fill="#EA4335" d="M12.255 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C18.205 1.19 15.495 0 12.255 0c-4.69 0-8.74 2.7-10.71 6.62l3.98 3.09c.95-2.85 3.6-4.96 6.73-4.96z"/>
+          </svg>
+          <span>Continue with Google</span>
+        </button>
+
+        <p class="text-[10px] text-slate-400 text-center">
+          Powered by Google Cloud Firebase Auth • Opens securely in a popup without leaving this app.
+        </p>
       </div>
     </div>
   </div>
@@ -1082,16 +1094,10 @@
 
   <script>
     // ==========================================
-    // SUPABASE CLOUD CLIENT & DEFAULTS
+    // GOOGLE CLOUD FIREBASE DEFAULTS
     // ==========================================
-    const SUPABASE_URL = "https://iqrltbcswjltjtdowppj.supabase.co";
-    const SUPABASE_ANON_KEY = "sb_publishable_Jxos6pP-ytwEHD_ZLIOYNw_3GislwoS";
     const ADMIN_EMAIL = "nurislam.verify@gmail.com";
-
-    let supabaseClient = null;
-    if (SUPABASE_URL && SUPABASE_ANON_KEY && window.supabase) {
-      supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
-    }
+    let unsubscribeLiveChat = null;
 
     const DEFAULT_APP_SETTINGS = {
       id: 'global',
@@ -1191,28 +1197,14 @@
     async function handleCloudImageUpload(event, targetInputId) {
       const file = event.target.files[0];
       if (!file) return;
-      showToast('Uploading image...');
-      const compressedDataUrl = await compressImageToDataUrl(file, targetInputId === 'setLogoUrl' ? 400 : 900, 0.82);
-
-      if (supabaseClient) {
-        try {
-          const fileName = `img_${Date.now()}_${Math.random().toString(36).slice(2, 7)}.jpg`;
-          const res = await fetch(compressedDataUrl);
-          const blob = await res.blob();
-          const { error } = await supabaseClient.storage.from('media').upload(fileName, blob, { contentType: 'image/jpeg', upsert: true });
-          if (!error) {
-            const { data: pub } = supabaseClient.storage.from('media').getPublicUrl(fileName);
-            if (pub && pub.publicUrl) {
-              const targetEl = document.getElementById(targetInputId);
-              if (targetEl) {
-                targetEl.value = pub.publicUrl;
-                targetEl.dispatchEvent(new Event('input'));
-              }
-              showToast('☁️ Image uploaded to cloud!');
-              return;
-            }
-          }
-        } catch {}
+      showToast('Optimizing image...');
+      let compressedDataUrl = await compressImageToDataUrl(file, targetInputId === 'setLogoUrl' ? 280 : 640, 0.72);
+      if (compressedDataUrl.length > 180000) {
+        compressedDataUrl = await compressImageToDataUrl(file, 420, 0.58);
+      }
+      if (compressedDataUrl.length > 195000) {
+        showToast('⚠️ Image too large; please use a smaller image or image URL');
+        return;
       }
 
       const targetEl = document.getElementById(targetInputId);
@@ -1220,8 +1212,9 @@
         targetEl.value = compressedDataUrl;
         targetEl.dispatchEvent(new Event('input'));
       }
-      showToast('✓ Image ready! Tap Add/Save to apply.');
+      showToast('✓ Image ready! Tap Add/Save to sync to Firebase.');
     }
+    window.handleMobileImageUpload = handleCloudImageUpload;
 
     // ==========================================
     // GLOBAL APP SETTINGS (LOGO, BANNER, DESC, TABS)
@@ -1295,6 +1288,11 @@
 
     async function saveCloudAppSettings(e) {
       e.preventDefault();
+      if (!isCurrentUserAdmin()) {
+        showToast('⚠️ Admin Google sign-in required');
+        return;
+      }
+      const liveCfg = getStore('np_live_cfg', { title: 'Nur PlayZ Official Live Stream', url: 'https://www.youtube.com/@NurPlayZx/live' });
       const updated = {
         id: 'global',
         brand_name: document.getElementById('setBrandName').value.trim() || 'Nur PlayZ',
@@ -1307,22 +1305,27 @@
         upi_id: document.getElementById('setUpiId').value.trim() || 'nurplayz@upi',
         promo_fee: parseInt(document.getElementById('setPromoFee').value, 10) || 99,
         announcement: document.getElementById('setAnnouncement').value.trim(),
-        tabs: getStore('np_tabs_config', DEFAULT_TABS),
+        live_title: liveCfg.title || 'Nur PlayZ Official Live Stream',
+        live_url: liveCfg.url || 'https://www.youtube.com/@NurPlayZx/live',
+        tabs: getNormalizedTabs(),
         updated_at: new Date().toISOString()
       };
 
       setStore('np_app_settings', updated);
       applyAppSettingsToUI();
-      showToast('☁️ App Settings Saved & Synced!');
 
-      if (supabaseClient) {
+      if (window.npFirebase) {
         try {
-          const { error } = await supabaseClient.from('app_settings').upsert([updated]);
-          if (error) {
-            showToast('⚠️ Run the app_settings SQL in Supabase to sync across phones');
-          }
-        } catch {}
+          await window.npFirebase.saveAppSettings(updated);
+          showToast('☁️ App Settings Saved to Firebase!');
+          return;
+        } catch (err) {
+          console.error(err);
+          showToast('⚠️ Failed to sync settings to Firebase');
+          return;
+        }
       }
+      showToast('✓ App Settings Saved locally');
     }
 
     function removeAppLogo() {
@@ -1420,13 +1423,13 @@
       const cfg = getAppSettings();
       cfg.tabs = tabs;
       setStore('np_app_settings', cfg);
-      if (supabaseClient) {
-        try { await supabaseClient.from('app_settings').upsert([cfg]); } catch {}
+      if (window.npFirebase && isCurrentUserAdmin()) {
+        try { await window.npFirebase.saveAppSettings(cfg); } catch (err) { console.error(err); }
       }
     }
 
     function adminRenameTab(idx, newLabel) {
-      const tabs = getStore('np_tabs_config', DEFAULT_TABS);
+      const tabs = getNormalizedTabs();
       if (!tabs[idx] || !newLabel.trim()) return;
       tabs[idx].label = newLabel.trim();
       syncTabsToCloud(tabs);
@@ -1434,7 +1437,7 @@
     }
 
     function adminToggleTabVisibility(idx) {
-      const tabs = getStore('np_tabs_config', DEFAULT_TABS);
+      const tabs = getNormalizedTabs();
       if (!tabs[idx]) return;
       if (tabs[idx].id === 'home') {
         showToast('Home tab stays visible');
@@ -1452,7 +1455,7 @@
       const content = document.getElementById('newCustomTabContent').value.trim();
       if (!label) return;
 
-      const tabs = getStore('np_tabs_config', DEFAULT_TABS);
+      const tabs = getNormalizedTabs();
       tabs.push({
         id: 'custom_' + Date.now(),
         label,
@@ -1468,7 +1471,7 @@
     }
 
     function adminDeleteCustomTab(idx) {
-      const tabs = getStore('np_tabs_config', DEFAULT_TABS);
+      const tabs = getNormalizedTabs();
       tabs.splice(idx, 1);
       syncTabsToCloud(tabs);
       switchTab('home');
@@ -1521,6 +1524,9 @@
       renderDynamicTabs();
       if (tabName === 'live') {
         renderLiveSection();
+        attachLiveChatListener();
+      } else {
+        detachLiveChatListener();
       }
       if (tabName === 'posts') renderPostsSection();
       if (tabName === 'tournaments') renderLeaderboard();
@@ -1543,8 +1549,7 @@
     // ADMIN NOTIFICATION SYSTEM
     // ==========================================
     function isCurrentUserAdmin() {
-      const email = (localStorage.getItem('np_user_email') || '').toLowerCase();
-      return email === ADMIN_EMAIL.toLowerCase();
+      return !!(window.npFirebase && window.npFirebase.isAdminUser());
     }
 
     function pushAdminNotification(message) {
@@ -1621,6 +1626,9 @@
       localStorage.setItem('np_following', isFollowing);
       localStorage.setItem('np_followers', followerCount);
       updateFollowUI();
+      if (window.npFirebase && window.npFirebase.getCurrentUser()) {
+        window.npFirebase.updateFollowStatus(isFollowing).catch((err) => console.warn(err));
+      }
       showToast(isFollowing ? '✓ Following Nur PlayZ!' : 'Unfollowed Nur PlayZ');
     }
 
@@ -2348,9 +2356,21 @@
 
     async function submitTourneyRegistration(e) {
       e.preventDefault();
+      if (!window.npFirebase || !window.npFirebase.getCurrentUser()) {
+        showToast('🔐 Please sign in with Google to register');
+        openAuthModal();
+        return;
+      }
+
       const utr = document.getElementById('regTxnId').value.trim();
       if (!/^\d{12}$/.test(utr)) {
         showToast('⚠️ Please enter an exact 12-digit UPI UTR ID');
+        return;
+      }
+
+      const contactVal = document.getElementById('regContact').value.trim();
+      if (contactVal.length < 5) {
+        showToast('⚠️ Enter a valid WhatsApp / Contact number (min 5 chars)');
         return;
       }
 
@@ -2376,24 +2396,24 @@
         team_name: teamLabel,
         players,
         contact: document.getElementById('regContact').value.trim(),
-        utr,
-        created_at: new Date().toISOString()
+        utr
       };
 
-      const regs = getStore('np_tourney_regs', []);
-      regs.unshift(regObj);
-      setStore('np_tourney_regs', regs);
+      try {
+        const saved = await window.npFirebase.submitTournamentRegistration(regObj);
+        const regs = getStore('np_tourney_regs', []);
+        regs.unshift(saved);
+        setStore('np_tourney_regs', regs);
 
-      document.getElementById('tourneyRegForm').reset();
-      closeModal('tourneyRegModal');
-      renderTournaments();
-      showToast('🏆 Registration Confirmed!');
-
-      if (supabaseClient) {
-        try {
-          await supabaseClient.from('tournament_registrations').insert([regObj]);
-          pushAdminNotification(`🏆 New Slot Booked: ${teamLabel} (${mode}) in ${tourneyTitle} • UTR: ${utr}`);
-        } catch {}
+        document.getElementById('tourneyRegForm').reset();
+        closeModal('tourneyRegModal');
+        renderTournaments();
+        renderAdminAll();
+        pushAdminNotification(`🏆 New Slot Booked: ${teamLabel} (${mode}) in ${tourneyTitle} • UTR: ${utr}`);
+        showToast('🏆 Registration Saved to Firebase!');
+      } catch (err) {
+        console.error(err);
+        showToast('⚠️ Could not save registration. Check details and try again.');
       }
     }
 
@@ -2406,9 +2426,21 @@
 
     async function submitPromoApplication(e) {
       e.preventDefault();
+      if (!window.npFirebase || !window.npFirebase.getCurrentUser()) {
+        showToast('🔐 Please sign in with Google to submit a promotion');
+        openAuthModal();
+        return;
+      }
+
       const utr = document.getElementById('promoTxnId').value.trim();
       if (!/^\d{12}$/.test(utr)) {
         showToast('⚠️ Enter exact 12-digit UPI UTR ID');
+        return;
+      }
+
+      const promoContactVal = document.getElementById('promoContact').value.trim();
+      if (promoContactVal.length < 5) {
+        showToast('⚠️ Enter a valid WhatsApp / Contact number (min 5 chars)');
         return;
       }
 
@@ -2424,24 +2456,23 @@
         image_url: document.getElementById('promoImageUrl').value.trim(),
         txn_id: utr,
         contact: document.getElementById('promoContact').value.trim(),
-        status: 'pending',
-        created_at: new Date().toISOString()
+        status: 'pending'
       };
 
-      const existing = getStore('np_promo_apps', []);
-      existing.unshift(appData);
-      setStore('np_promo_apps', existing);
+      try {
+        const saved = await window.npFirebase.submitPromotionApplication(appData);
+        const existing = getStore('np_promo_apps', []);
+        existing.unshift(saved);
+        setStore('np_promo_apps', existing);
 
-      document.getElementById('promoApplicationForm').reset();
-      closeModal('promoApplyModal');
-      renderAdminAll();
-      showToast('🎉 Promotion Application Sent!');
-
-      if (supabaseClient) {
-        try {
-          await supabaseClient.from('promotion_applications').insert([appData]);
-          pushAdminNotification(`★ New Promotion Request: ${brand} (${category}) • UTR: ${utr}`);
-        } catch {}
+        document.getElementById('promoApplicationForm').reset();
+        closeModal('promoApplyModal');
+        renderAdminAll();
+        pushAdminNotification(`★ New Promotion Request: ${brand} (${category}) • UTR: ${utr}`);
+        showToast('🎉 Promotion Application Sent to Firebase!');
+      } catch (err) {
+        console.error(err);
+        showToast('⚠️ Could not send promotion application');
       }
     }
 
@@ -2449,10 +2480,15 @@
     // OWNER ADMIN PANEL RENDER & CRUD
     // ==========================================
     function openAdminModal() {
+      if (!isCurrentUserAdmin()) {
+        showToast('🔒 Owner Google sign-in required');
+        openAuthModal();
+        return;
+      }
       populateSettingsForm();
       renderAdminTabsList();
       renderAdminAll();
-      syncAllFromSupabase(false);
+      syncAllFromFirebase(false);
       openModal('adminModal');
     }
 
@@ -2606,11 +2642,15 @@
       resetLeaderboardForm();
       renderLeaderboard();
       renderAdminAll();
-      showToast('🏅 Leaderboard Saved to Cloud!');
 
-      if (supabaseClient) {
-        try { await supabaseClient.from('leaderboard').upsert([entry]); } catch {}
+      if (window.npFirebase && isCurrentUserAdmin()) {
+        try {
+          await window.npFirebase.saveLeaderboardEntry(entry, !!editId);
+          showToast('🏅 Leaderboard Saved to Firebase!');
+          return;
+        } catch (err) { console.error(err); }
       }
+      showToast('🏅 Leaderboard Saved!');
     }
 
     function adminEditLeaderboardEntry(id) {
@@ -2632,8 +2672,8 @@
       renderAdminAll();
       showToast('Leaderboard entry removed');
 
-      if (supabaseClient) {
-        try { await supabaseClient.from('leaderboard').delete().eq('id', id); } catch {}
+      if (window.npFirebase && isCurrentUserAdmin()) {
+        try { await window.npFirebase.deleteLeaderboardEntry(id); } catch (err) { console.error(err); }
       }
     }
 
@@ -2665,11 +2705,15 @@
       e.target.reset();
       renderTournaments();
       renderAdminAll();
-      showToast('🏆 Tournament Published to Cloud!');
 
-      if (supabaseClient) {
-        try { await supabaseClient.from('tournaments').upsert([newT]); } catch {}
+      if (window.npFirebase && isCurrentUserAdmin()) {
+        try {
+          await window.npFirebase.saveTournament(newT);
+          showToast('🏆 Tournament Published to Firebase!');
+          return;
+        } catch (err) { console.error(err); }
       }
+      showToast('🏆 Tournament Published!');
     }
 
     async function adminDeleteTournament(id) {
@@ -2679,8 +2723,8 @@
       renderAdminAll();
       showToast('Tournament deleted');
 
-      if (supabaseClient) {
-        try { await supabaseClient.from('tournaments').delete().eq('id', id); } catch {}
+      if (window.npFirebase && isCurrentUserAdmin()) {
+        try { await window.npFirebase.deleteTournament(id); } catch (err) { console.error(err); }
       }
     }
 
@@ -2691,8 +2735,8 @@
       renderAdminAll();
       showToast('Registration removed');
 
-      if (supabaseClient) {
-        try { await supabaseClient.from('tournament_registrations').delete().eq('id', id); } catch {}
+      if (window.npFirebase && isCurrentUserAdmin()) {
+        try { await window.npFirebase.deleteTournamentRegistration(id); } catch (err) { console.error(err); }
       }
     }
 
@@ -2702,8 +2746,8 @@
       renderAdminAll();
       showToast('All registrations cleared');
 
-      if (supabaseClient) {
-        try { await supabaseClient.from('tournament_registrations').delete().neq('id', ''); } catch {}
+      if (window.npFirebase && isCurrentUserAdmin()) {
+        try { await window.npFirebase.clearAllTournamentRegistrations(); } catch (err) { console.error(err); }
       }
     }
 
@@ -2731,11 +2775,15 @@
       resetMediaForm();
       renderMediaSections();
       renderAdminAll();
-      showToast('✓ Saved to Cloud!');
 
-      if (supabaseClient) {
-        try { await supabaseClient.from('media_items').upsert([item]); } catch {}
+      if (window.npFirebase && isCurrentUserAdmin()) {
+        try {
+          await window.npFirebase.saveMediaItem(item, !!editId);
+          showToast('✓ Saved to Firebase!');
+          return;
+        } catch (err) { console.error(err); }
       }
+      showToast('✓ Saved!');
     }
 
     function adminEditMedia(id) {
@@ -2756,8 +2804,8 @@
       renderAdminAll();
       showToast('Deleted media item');
 
-      if (supabaseClient) {
-        try { await supabaseClient.from('media_items').delete().eq('id', id); } catch {}
+      if (window.npFirebase && isCurrentUserAdmin()) {
+        try { await window.npFirebase.deleteMediaItem(id); } catch (err) { console.error(err); }
       }
     }
 
@@ -2794,11 +2842,15 @@
       resetGearForm();
       renderGearStore();
       renderAdminAll();
-      showToast('🛍️ Gear Store Saved to Cloud!');
 
-      if (supabaseClient) {
-        try { await supabaseClient.from('gear_store').upsert([item]); } catch {}
+      if (window.npFirebase && isCurrentUserAdmin()) {
+        try {
+          await window.npFirebase.saveGearItem(item, !!editId);
+          showToast('🛍️ Gear Store Saved to Firebase!');
+          return;
+        } catch (err) { console.error(err); }
       }
+      showToast('🛍️ Gear Store Saved!');
     }
 
     function adminEditGear(id) {
@@ -2819,8 +2871,8 @@
       renderAdminAll();
       showToast('Product deleted');
 
-      if (supabaseClient) {
-        try { await supabaseClient.from('gear_store').delete().eq('id', id); } catch {}
+      if (window.npFirebase && isCurrentUserAdmin()) {
+        try { await window.npFirebase.deleteGearItem(id); } catch (err) { console.error(err); }
       }
     }
 
@@ -2834,12 +2886,20 @@
     }
 
     // LIVE & CHAT
-    function saveAdminLiveStream() {
+    async function saveAdminLiveStream() {
       const title = document.getElementById('adminLiveTitle').value.trim() || 'Nur PlayZ Official Live Stream';
       const url = document.getElementById('adminLiveUrl').value.trim() || 'https://www.youtube.com/@NurPlayZx/live';
       setStore('np_live_cfg', { title, url });
+      const cfg = getAppSettings();
+      cfg.live_title = title;
+      cfg.live_url = url;
+      setStore('np_app_settings', cfg);
       renderLiveSection();
-      showToast('🔴 Live Stream Updated!');
+
+      if (window.npFirebase && isCurrentUserAdmin()) {
+        try { await window.npFirebase.saveAppSettings({ ...cfg, tabs: getNormalizedTabs() }); } catch (err) { console.error(err); }
+      }
+      showToast('🔴 Live Stream Updated in Firebase!');
     }
 
     async function clearLiveChat() {
@@ -2847,8 +2907,8 @@
       renderLiveChat();
       showToast('Live chat cleared');
 
-      if (supabaseClient) {
-        try { await supabaseClient.from('live_chat_messages').delete().neq('id', ''); } catch {}
+      if (window.npFirebase && isCurrentUserAdmin()) {
+        try { await window.npFirebase.clearLiveChat(); } catch (err) { console.error(err); }
       }
     }
 
@@ -2859,24 +2919,11 @@
       renderPromotionCarousel();
       renderAdminAll();
 
-      if (supabaseClient) {
+      if (window.npFirebase && isCurrentUserAdmin()) {
         try {
-          const rows = carousel.map((c, idx) => ({
-            id: c.id,
-            brand_name: c.brand_name,
-            category: c.category || 'Partner',
-            tagline: c.tagline,
-            target_url: c.target_url,
-            image_url: c.image_url || '',
-            sort_order: idx
-          }));
-          if (rows.length) {
-            const { error } = await supabaseClient.from('carousel_promos').upsert(rows);
-            if (!error) {
-              localStorage.setItem('np_carousel_cloud_synced', 'true');
-            }
-          }
-        } catch {}
+          await window.npFirebase.saveCarouselPromos(carousel);
+          localStorage.setItem('np_carousel_cloud_synced', 'true');
+        } catch (err) { console.error(err); }
       }
     }
 
@@ -2900,8 +2947,8 @@
       await saveCarouselCardsList(carousel);
       showToast('✓ Approved & Added to Carousel!');
 
-      if (supabaseClient) {
-        try { await supabaseClient.from('promotion_applications').update({ status: 'approved' }).eq('id', id); } catch {}
+      if (window.npFirebase && isCurrentUserAdmin()) {
+        try { await window.npFirebase.approvePromotionApplication(id); } catch (err) { console.error(err); }
       }
     }
 
@@ -2943,7 +2990,7 @@
 
       const carEl = document.getElementById('featuredPromoCarousel');
       if (carEl) carEl.scrollTo({ left: 0, behavior: 'smooth' });
-      showToast('📌 Added Slide Card with Thumbnail!');
+      showToast('📌 Added Slide Card to Firebase!');
     }
 
     async function removeCarouselPromo(id) {
@@ -2953,8 +3000,8 @@
       renderAdminAll();
       showToast('Carousel card removed');
 
-      if (supabaseClient) {
-        try { await supabaseClient.from('carousel_promos').delete().eq('id', id); } catch {}
+      if (window.npFirebase && isCurrentUserAdmin()) {
+        try { await window.npFirebase.deleteCarouselPromo(id); } catch (err) { console.error(err); }
       }
     }
 
@@ -2964,170 +3011,135 @@
       renderAdminAll();
       showToast('Promotion deleted');
 
-      if (supabaseClient) {
-        try { await supabaseClient.from('promotion_applications').delete().eq('id', id); } catch {}
+      if (window.npFirebase && isCurrentUserAdmin()) {
+        try { await window.npFirebase.deletePromotionApplication(id); } catch (err) { console.error(err); }
       }
     }
 
     // ==========================================
-    // AUTH & STRICT ADMIN ACCESS
+    // FIREBASE GOOGLE AUTH & STRICT ADMIN ACCESS
     // ==========================================
     function openAuthModal() {
       openModal('authModal');
     }
 
-    function setUserSession(email) {
-      localStorage.setItem('np_user_email', email);
-      document.getElementById('authBtnText').textContent = email.split('@')[0];
-      document.getElementById('loggedUserEmail').textContent = email;
-      document.getElementById('loginFormBox').classList.add('hidden');
-      document.getElementById('loggedInUserBox').classList.remove('hidden');
+    function applyFirebaseAuthState(user, profile) {
+      const authBtnText = document.getElementById('authBtnText');
+      const loginBox = document.getElementById('loginFormBox');
+      const loggedBox = document.getElementById('loggedInUserBox');
+      const emailEl = document.getElementById('loggedUserEmail');
+      const avatarEl = document.getElementById('loggedUserAvatar');
+      const roleBadge = document.getElementById('loggedUserRoleBadge');
+      const adminGear = document.getElementById('adminGearBtn');
 
-      if (email.toLowerCase() === ADMIN_EMAIL.toLowerCase()) {
-        document.getElementById('adminGearBtn').classList.remove('hidden');
-        syncAllFromSupabase(false);
+      if (user && user.email) {
+        const displayName = user.displayName || user.email.split('@')[0];
+        const isAdmin = window.npFirebase && window.npFirebase.isAdminUser(user);
+
+        authBtnText.textContent = displayName;
+        emailEl.textContent = `${displayName} (${user.email})`;
+        if (user.photoURL && avatarEl) {
+          avatarEl.src = sanitizeSafeHttpUrl(user.photoURL, '');
+          avatarEl.classList.remove('hidden');
+        } else if (avatarEl) {
+          avatarEl.classList.add('hidden');
+        }
+        if (roleBadge) {
+          roleBadge.textContent = isAdmin ? 'Owner Admin' : 'Verified';
+          roleBadge.className = isAdmin
+            ? 'px-1.5 py-0.5 rounded bg-amber-400/20 text-amber-300 text-[9px] font-black uppercase'
+            : 'px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 text-[9px] font-black uppercase';
+        }
+        loginBox.classList.add('hidden');
+        loggedBox.classList.remove('hidden');
+
+        if (isAdmin) {
+          adminGear.classList.remove('hidden');
+        } else {
+          adminGear.classList.add('hidden');
+        }
+
+        if (profile && typeof profile.following === 'boolean') {
+          isFollowing = profile.following;
+          localStorage.setItem('np_following', String(isFollowing));
+          updateFollowUI();
+        }
+        syncPrivateFirebaseData();
       } else {
-        document.getElementById('adminGearBtn').classList.add('hidden');
+        authBtnText.textContent = 'Sign In';
+        loginBox.classList.remove('hidden');
+        loggedBox.classList.add('hidden');
+        adminGear.classList.add('hidden');
+        setStore('np_tourney_regs', []);
+        setStore('np_promo_apps', []);
+        renderTournaments();
       }
       refreshAdminNotificationsUI();
     }
 
-    function signInWithEmail(e) {
-      e.preventDefault();
-      const email = document.getElementById('loginEmail').value.trim();
-      if (!email) return;
-      setUserSession(email);
-      closeModal('authModal');
-      showToast('✓ Signed in as ' + email);
-    }
-
-    async function finalizeSupabaseSession(session) {
-      if (!session || !session.user) return false;
-      const user = session.user;
-      const email =
-        user.email ||
-        (user.user_metadata && (user.user_metadata.email || user.user_metadata.preferred_username)) ||
-        (user.identities && user.identities[0] && user.identities[0].identity_data && user.identities[0].identity_data.email) ||
-        '';
-      const displayName =
-        (user.user_metadata && (user.user_metadata.full_name || user.user_metadata.name || user.user_metadata.user_name || user.user_metadata.global_name)) ||
-        (email ? email.split('@')[0] : 'Player');
-
-      localStorage.setItem('np_user_email', email || displayName);
-      localStorage.setItem('np_user_name', displayName);
-      document.getElementById('authBtnText').textContent = displayName;
-      document.getElementById('loggedUserEmail').textContent = email ? `${displayName} (${email})` : displayName;
-      document.getElementById('loginFormBox').classList.add('hidden');
-      document.getElementById('loggedInUserBox').classList.remove('hidden');
-
-      if (email && email.toLowerCase() === ADMIN_EMAIL.toLowerCase()) {
-        document.getElementById('adminGearBtn').classList.remove('hidden');
-        syncAllFromSupabase(false);
-      } else {
-        document.getElementById('adminGearBtn').classList.add('hidden');
-      }
-      refreshAdminNotificationsUI();
-      closeModal('authModal');
-      return true;
-    }
-
-    async function checkOAuthCallbackSession() {
-      if (!supabaseClient) return;
+    async function signInWithGoogleAccount() {
+      const btn = document.getElementById('googleSignInBtn');
+      if (btn) btn.disabled = true;
       try {
-        const href = window.location.href;
-        const hasAuthParams =
-          href.includes('access_token=') ||
-          href.includes('refresh_token=') ||
-          href.includes('code=') ||
-          href.includes('error_description=');
-
-        if (href.includes('error_description=')) {
-          const params = new URLSearchParams(window.location.hash.replace(/^#/, '') || window.location.search.replace(/^\?/, ''));
-          const errMsg = params.get('error_description') || 'OAuth sign-in failed';
-          showToast('⚠️ ' + decodeURIComponent(errMsg));
-        }
-
-        const urlObj = new URL(window.location.href);
-        const authCode = urlObj.searchParams.get('code');
-        if (authCode && typeof supabaseClient.auth.exchangeCodeForSession === 'function') {
-          const { data, error } = await supabaseClient.auth.exchangeCodeForSession(authCode);
-          if (!error && data && data.session) {
-            await finalizeSupabaseSession(data.session);
-            window.history.replaceState({}, document.title, urlObj.origin + urlObj.pathname + urlObj.search.replace(/([?&])code=[^&]*(&|$)/, (m, p1, p2) => p1 === '?' && p2 ? '?' : (p2 ? p1 : '')).replace(/\?$/, ''));
-            showToast('✓ Signed in successfully!');
-            return;
-          }
-        }
-
-        const { data: sessionData } = await supabaseClient.auth.getSession();
-        if (sessionData && sessionData.session) {
-          const wasOAuthReturn = hasAuthParams;
-          await finalizeSupabaseSession(sessionData.session);
-          if (window.location.hash && (window.location.hash.includes('access_token') || window.location.hash.includes('error_description'))) {
-            window.history.replaceState({}, document.title, window.location.pathname + window.location.search);
-          }
-          if (wasOAuthReturn) {
-            showToast('✓ Signed in successfully!');
-          }
-        }
-      } catch {}
-    }
-
-    async function oauthLogin(provider) {
-      if (!supabaseClient) {
-        showToast('Supabase OAuth ready');
-        return;
-      }
-      try {
-        const cleanRedirect = window.location.origin + window.location.pathname;
-        const { data, error } = await supabaseClient.auth.signInWithOAuth({
-          provider,
-          options: {
-            redirectTo: cleanRedirect,
-            skipBrowserRedirect: true
-          }
-        });
-        if (error) {
-          showToast('⚠️ ' + (error.message || 'OAuth error'));
+        if (!window.npFirebase) {
+          showToast('Initializing Firebase... please try again');
           return;
         }
-        if (data && data.url) {
-          showToast(`Opening ${provider} login...`);
-          window.location.href = data.url;
+        const user = await window.npFirebase.signInWithGoogle();
+        closeModal('authModal');
+        showToast('✓ Signed in as ' + (user.displayName || user.email));
+      } catch (err) {
+        const code = err && err.code ? err.code : '';
+        if (code === 'auth/popup-closed-by-user') {
+          showToast('Sign-in popup closed');
+        } else if (code === 'auth/popup-blocked') {
+          showToast('⚠️ Please allow popups in your browser to sign in with Google');
+        } else {
+          showToast('⚠️ Google sign-in failed. Please try again.');
+          console.error('Google sign-in error:', err);
         }
-      } catch {
-        showToast('⚠️ Unable to start OAuth login');
+      } finally {
+        if (btn) btn.disabled = false;
       }
     }
 
-    function signOutUser() {
-      if (supabaseClient) {
-        Promise.resolve(supabaseClient.auth.signOut()).catch(() => {});
+    async function signOutUser() {
+      try {
+        if (window.npFirebase) {
+          await window.npFirebase.signOut();
+        }
+      } catch (err) {
+        console.error('Sign out error:', err);
       }
       localStorage.removeItem('np_user_email');
       localStorage.removeItem('np_user_name');
-      document.getElementById('authBtnText').textContent = 'Sign In';
-      document.getElementById('loginFormBox').classList.remove('hidden');
-      document.getElementById('loggedInUserBox').classList.add('hidden');
-      document.getElementById('adminGearBtn').classList.add('hidden');
-      refreshAdminNotificationsUI();
+      applyFirebaseAuthState(null, null);
       closeModal('authModal');
       showToast('Signed out');
     }
 
     // ==========================================
-    // LIVE CHAT & FULL SUPABASE REALTIME SYNC
+    // LIVE CHAT & FIREBASE CLOUD SYNC
     // ==========================================
     const chatChannel = (typeof BroadcastChannel !== 'undefined') ? new BroadcastChannel('nurplayz_live_chat_sync') : null;
 
-    function mergeChatMessages(incoming) {
-      const current = getStore('np_live_chat', DEFAULT_CHAT);
-      const map = new Map();
-      current.forEach((m, idx) => map.set(m.id || ('local_' + idx), m));
-      incoming.forEach((m, idx) => map.set(m.id || ('inc_' + idx + '_' + (m.text || '')), m));
-      const merged = Array.from(map.values()).slice(-100);
-      setStore('np_live_chat', merged);
-      return merged;
+    function attachLiveChatListener() {
+      if (unsubscribeLiveChat || !window.npFirebase) return;
+      try {
+        unsubscribeLiveChat = window.npFirebase.subscribeLiveChat((msgs) => {
+          setStore('np_live_chat', msgs.length ? msgs : DEFAULT_CHAT);
+          renderLiveChat();
+        });
+      } catch (err) {
+        console.warn('Live chat listener error:', err);
+      }
+    }
+
+    function detachLiveChatListener() {
+      if (typeof unsubscribeLiveChat === 'function') {
+        try { unsubscribeLiveChat(); } catch {}
+        unsubscribeLiveChat = null;
+      }
     }
 
     function renderLiveChat() {
@@ -3137,8 +3149,8 @@
       const shouldStickBottom = (box.scrollHeight - box.scrollTop - box.clientHeight) < 80;
       box.innerHTML = msgs.map(m => `
         <div class="p-2 rounded-xl bg-white/5 border border-white/5">
-          <span class="font-bold ${m.owner ? 'text-sky-400' : 'text-emerald-400'}">${m.user}:</span>
-          <span class="text-slate-200">${m.text}</span>
+          <span class="font-bold ${m.owner ? 'text-sky-400' : 'text-emerald-400'}">${escHtml(m.user || 'Player')}:</span>
+          <span class="text-slate-200">${escHtml(m.text || '')}</span>
         </div>
       `).join('');
       if (shouldStickBottom || msgs.length <= 2) {
@@ -3151,149 +3163,106 @@
       const input = document.getElementById('chatInput');
       const raw = input.value.trim();
       if (!raw) return;
-      const email = localStorage.getItem('np_user_email') || '';
-      const isOwner = email.toLowerCase() === ADMIN_EMAIL.toLowerCase();
-      const user = isOwner ? 'Nur PlayZ (Owner)' : (email ? email.split('@')[0] : 'Player');
 
-      const chatEntry = {
-        id: 'c_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
-        user,
-        text: raw.replace(/</g, '&lt;'),
-        owner: isOwner,
-        created_at: new Date().toISOString()
-      };
-
-      const msgs = mergeChatMessages([chatEntry]);
-      setStore('np_live_chat', msgs);
-      if (chatChannel) {
-        try { chatChannel.postMessage({ type: 'chat_update', messages: msgs }); } catch {}
+      if (!window.npFirebase || !window.npFirebase.getCurrentUser()) {
+        showToast('🔐 Please sign in with Google to chat');
+        openAuthModal();
+        return;
       }
 
       input.value = '';
-      renderLiveChat();
-      const box = document.getElementById('chatMessages');
-      if (box) box.scrollTop = box.scrollHeight;
-
-      if (supabaseClient) {
-        try { await supabaseClient.from('live_chat_messages').insert([chatEntry]); } catch {}
+      try {
+        const saved = await window.npFirebase.sendChatMessage(raw);
+        const cur = getStore('np_live_chat', DEFAULT_CHAT).filter(m => m.id !== saved.id);
+        cur.push(saved);
+        const trimmed = cur.slice(-80);
+        setStore('np_live_chat', trimmed);
+        if (chatChannel) {
+          try { chatChannel.postMessage({ type: 'chat_update', messages: trimmed }); } catch {}
+        }
+        renderLiveChat();
+        const box = document.getElementById('chatMessages');
+        if (box) box.scrollTop = box.scrollHeight;
+      } catch (err) {
+        console.error(err);
+        showToast('⚠️ Could not send message');
       }
     }
 
-    async function syncAllFromSupabase(showMsg = false) {
-      if (!supabaseClient) return;
+    async function syncPrivateFirebaseData() {
+      if (!window.npFirebase || !window.npFirebase.getCurrentUser()) return;
       try {
-        const [settingsRes, chatRes, tourneyRes, lbRes, gearRes, mediaRes, promoRes, regRes, carouselRes] = await Promise.all([
-          supabaseClient.from('app_settings').select('*').eq('id', 'global').maybeSingle(),
-          supabaseClient.from('live_chat_messages').select('*').order('created_at', { ascending: true }).limit(80),
-          supabaseClient.from('tournaments').select('*').order('created_at', { ascending: false }),
-          supabaseClient.from('leaderboard').select('*').order('rank', { ascending: true }),
-          supabaseClient.from('gear_store').select('*').order('created_at', { ascending: false }),
-          supabaseClient.from('media_items').select('*').order('created_at', { ascending: false }),
-          supabaseClient.from('promotion_applications').select('*').order('created_at', { ascending: false }),
-          supabaseClient.from('tournament_registrations').select('*').order('created_at', { ascending: false }),
-          supabaseClient.from('carousel_promos').select('*').order('sort_order', { ascending: true })
-        ]);
+        const priv = await window.npFirebase.syncPrivateData();
+        setStore('np_tourney_regs', priv.registrations || []);
+        setStore('np_promo_apps', priv.promoApps || []);
+        renderTournaments();
+        renderAdminAll();
+      } catch (err) {
+        console.warn('Private Firebase sync skipped:', err);
+      }
+    }
 
-        if (settingsRes && settingsRes.data) {
-          setStore('np_app_settings', settingsRes.data);
-          if (Array.isArray(settingsRes.data.tabs) && settingsRes.data.tabs.length) {
-            setStore('np_tabs_config', settingsRes.data.tabs);
+    async function syncAllFromFirebase(showMsg = false) {
+      if (!window.npFirebase) return;
+      try {
+        const data = await window.npFirebase.syncPublicData();
+        if (data.settings) {
+          setStore('np_app_settings', data.settings);
+          if (Array.isArray(data.settings.tabs) && data.settings.tabs.length) {
+            setStore('np_tabs_config', data.settings.tabs);
+          }
+          if (data.settings.live_title || data.settings.live_url) {
+            setStore('np_live_cfg', {
+              title: data.settings.live_title || 'Nur PlayZ Official Live Stream',
+              url: data.settings.live_url || 'https://www.youtube.com/@NurPlayZx/live'
+            });
           }
           applyAppSettingsToUI();
           renderDynamicTabs();
+          renderLiveSection();
         }
-        if (Array.isArray(chatRes.data) && chatRes.data.length) {
-          mergeChatMessages(chatRes.data);
+        if (data.live_chat && data.live_chat.length) {
+          setStore('np_live_chat', data.live_chat);
           renderLiveChat();
         }
-        if (Array.isArray(tourneyRes.data) && tourneyRes.data.length) {
-          setStore('np_tournaments', tourneyRes.data);
+        if (data.tournaments && data.tournaments.length) {
+          setStore('np_tournaments', data.tournaments);
           renderTournaments();
         }
-        if (Array.isArray(lbRes.data) && lbRes.data.length) {
-          setStore('np_leaderboard', lbRes.data);
+        if (data.leaderboard && data.leaderboard.length) {
+          setStore('np_leaderboard', data.leaderboard);
           renderLeaderboard();
         }
-        if (Array.isArray(gearRes.data) && gearRes.data.length) {
-          setStore('np_gear_items', gearRes.data);
+        if (data.gear_store && data.gear_store.length) {
+          setStore('np_gear_items', data.gear_store);
           renderGearStore();
         }
-        if (Array.isArray(mediaRes.data) && mediaRes.data.length) {
-          setStore('np_media_items', mediaRes.data);
+        if (data.media_items && data.media_items.length) {
+          setStore('np_media_items', data.media_items);
           renderMediaSections();
         }
-        if (Array.isArray(promoRes.data)) {
-          const pendingOrUserApps = promoRes.data.filter(p => p.status !== 'featured');
-          setStore('np_promo_apps', pendingOrUserApps);
-        }
-        if (carouselRes && Array.isArray(carouselRes.data) && carouselRes.data.length) {
-          const localCards = getStore('np_carousel_promos', []);
-          const mergedMap = new Map();
-          carouselRes.data.forEach(item => mergedMap.set(item.id, item));
-          localCards.forEach(item => {
-            if (!mergedMap.has(item.id)) mergedMap.set(item.id, item);
-          });
-          const finalCards = Array.from(mergedMap.values());
-          setStore('np_carousel_promos', finalCards);
+        if (data.carousel_promos && data.carousel_promos.length) {
+          setStore('np_carousel_promos', data.carousel_promos);
           renderPromotionCarousel();
-        } else {
-          renderPromotionCarousel();
-        }
-        if (Array.isArray(regRes.data)) {
-          setStore('np_tourney_regs', regRes.data);
-          renderTournaments();
         }
 
+        await syncPrivateFirebaseData();
         renderAdminAll();
-        if (showMsg) showToast('☁️ Cloud Synced!');
-      } catch {}
-    }
-
-    if (supabaseClient) {
-      try {
-        supabaseClient
-          .channel('nurplayz_realtime_hub')
-          .on('postgres_changes', { event: '*', schema: 'public', table: 'app_settings' }, () => syncAllFromSupabase(false))
-          .on('postgres_changes', { event: '*', schema: 'public', table: 'live_chat_messages' }, (payload) => {
-            if (payload.new) {
-              mergeChatMessages([payload.new]);
-              renderLiveChat();
-            }
-          })
-          .on('postgres_changes', { event: '*', schema: 'public', table: 'promotion_applications' }, (payload) => {
-            syncAllFromSupabase(false);
-            if (payload.eventType === 'INSERT' && payload.new && payload.new.status !== 'featured') {
-              pushAdminNotification(`★ New Promotion Request: ${payload.new.brand_name}`);
-            }
-          })
-          .on('postgres_changes', { event: '*', schema: 'public', table: 'tournament_registrations' }, (payload) => {
-            syncAllFromSupabase(false);
-            if (payload.eventType === 'INSERT' && payload.new) {
-              pushAdminNotification(`🏆 New Tournament Slot: ${payload.new.team_name} (${payload.new.tourney_title})`);
-            }
-          })
-          .on('postgres_changes', { event: '*', schema: 'public', table: 'leaderboard' }, () => syncAllFromSupabase(false))
-          .on('postgres_changes', { event: '*', schema: 'public', table: 'tournaments' }, () => syncAllFromSupabase(false))
-          .on('postgres_changes', { event: '*', schema: 'public', table: 'gear_store' }, () => syncAllFromSupabase(false))
-          .on('postgres_changes', { event: '*', schema: 'public', table: 'media_items' }, () => syncAllFromSupabase(false))
-          .on('postgres_changes', { event: '*', schema: 'public', table: 'carousel_promos' }, () => syncAllFromSupabase(false))
-          .subscribe();
-      } catch {}
+        if (showMsg) showToast('☁️ Firebase Cloud Synced!');
+      } catch (err) {
+        console.warn('Firebase sync error:', err);
+        if (showMsg) showToast('⚠️ Could not sync right now');
+      }
     }
 
     if (chatChannel) {
       chatChannel.onmessage = (ev) => {
         if (ev.data && ev.data.type === 'chat_update' && Array.isArray(ev.data.messages)) {
-          mergeChatMessages(ev.data.messages);
+          setStore('np_live_chat', ev.data.messages);
           renderLiveChat();
         }
       };
     }
-
-    setInterval(() => {
-      syncAllFromSupabase(false);
-      refreshAdminNotificationsUI();
-    }, 5000);
 
     // ==========================================
     // SMART AI ASSISTANT
@@ -3388,27 +3357,22 @@
       renderTournaments();
       renderLeaderboard();
 
-      const savedUser = localStorage.getItem('np_user_email');
-      const savedName = localStorage.getItem('np_user_name');
-      if (savedUser) {
-        setUserSession(savedUser);
-        if (savedName) {
-          document.getElementById('authBtnText').textContent = savedName;
-        }
-      } else {
-        refreshAdminNotificationsUI();
-      }
-
-      if (supabaseClient && supabaseClient.auth && typeof supabaseClient.auth.onAuthStateChange === 'function') {
-        supabaseClient.auth.onAuthStateChange((_event, session) => {
-          if (session && session.user) {
-            finalizeSupabaseSession(session);
-          }
+      function wireFirebaseBoot() {
+        if (!window.npFirebase || window._npFirebaseWired) return;
+        window._npFirebaseWired = true;
+        window.npFirebase.onAuthChange((user, profile) => {
+          applyFirebaseAuthState(user, profile);
         });
+        syncAllFromFirebase(false);
       }
 
-      checkOAuthCallbackSession();
-      syncAllFromSupabase(false);
+      if (window.npFirebase && window.npFirebase.isReady()) {
+        wireFirebaseBoot();
+      } else {
+        window.addEventListener('np-firebase-ready', wireFirebaseBoot, { once: true });
+        setTimeout(wireFirebaseBoot, 600);
+      }
+
       syncYouTubeChannelFeed(false);
       setInterval(() => syncYouTubeChannelFeed(false), 5 * 60 * 1000);
     })();

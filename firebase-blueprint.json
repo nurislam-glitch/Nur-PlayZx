@@ -1,0 +1,233 @@
+{
+  "entities": {
+    "AppSettings": {
+      "title": "AppSettings",
+      "description": "Global branding, hero copy, UPI details, live stream fallback, and dynamic tabs configuration for Nur PlayZ.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 32, "pattern": "^global$" },
+        "brand_name": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "header_subtitle": { "type": "string", "maxLength": 100 },
+        "logo_url": { "type": "string", "maxLength": 200000 },
+        "banner_url": { "type": "string", "maxLength": 200000 },
+        "hero_badge": { "type": "string", "maxLength": 100 },
+        "hero_title": { "type": "string", "maxLength": 140 },
+        "hero_desc": { "type": "string", "maxLength": 500 },
+        "upi_id": { "type": "string", "maxLength": 100 },
+        "promo_fee": { "type": "number" },
+        "announcement": { "type": "string", "maxLength": 300 },
+        "live_title": { "type": "string", "maxLength": 160 },
+        "live_url": { "type": "string", "maxLength": 500 },
+        "tabs": { "type": "array" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "brand_name", "upi_id", "promo_fee", "updatedAt"]
+    },
+    "Tournament": {
+      "title": "Tournament",
+      "description": "Esports tournament listing managed by the channel owner.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "mode": { "type": "string", "enum": ["Solo", "Duo", "Squad"] },
+        "fee": { "type": "number" },
+        "slots": { "type": "number" },
+        "prize": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "map_info": { "type": "string", "maxLength": 160 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "title", "mode", "fee", "slots", "prize", "createdAt", "updatedAt"]
+    },
+    "LeaderboardEntry": {
+      "title": "LeaderboardEntry",
+      "description": "Tournament Hall of Fame champion entry.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "rank": { "type": "number" },
+        "tournament": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "player_name": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "uid": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "photo": { "type": "string", "maxLength": 200000 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "rank", "tournament", "player_name", "uid", "createdAt", "updatedAt"]
+    },
+    "MediaItem": {
+      "title": "MediaItem",
+      "description": "Manually pinned video or YouTube Short managed by admin.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "type": { "type": "string", "enum": ["video", "short"] },
+        "title": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "url": { "type": "string", "minLength": 1, "maxLength": 500 },
+        "thumb": { "type": "string", "maxLength": 200000 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "type", "title", "url", "createdAt", "updatedAt"]
+    },
+    "GearItem": {
+      "title": "GearItem",
+      "description": "Gaming gear store item listing.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "tag": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "url": { "type": "string", "minLength": 1, "maxLength": 500 },
+        "img": { "type": "string", "maxLength": 200000 },
+        "icon": { "type": "string", "maxLength": 16 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "name", "tag", "url", "createdAt", "updatedAt"]
+    },
+    "CarouselPromo": {
+      "title": "CarouselPromo",
+      "description": "Approved partner promotion card shown in the top carousel.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "brand_name": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "category": { "type": "string", "maxLength": 60 },
+        "tagline": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "target_url": { "type": "string", "minLength": 1, "maxLength": 500 },
+        "image_url": { "type": "string", "maxLength": 200000 },
+        "sort_order": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "brand_name", "tagline", "target_url", "sort_order", "createdAt", "updatedAt"]
+    },
+    "LiveChatMessage": {
+      "title": "LiveChatMessage",
+      "description": "Public message posted in the Live Arena Chat.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "user": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "text": { "type": "string", "minLength": 1, "maxLength": 400 },
+        "owner": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "userId", "user", "text", "owner", "createdAt"]
+    },
+    "TournamentRegistration": {
+      "title": "TournamentRegistration",
+      "description": "Private player/team tournament registration containing contact and UPI UTR PII.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "tourney_id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "tourney_title": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "mode": { "type": "string", "enum": ["Solo", "Duo", "Squad"] },
+        "team_name": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "players": { "type": "array" },
+        "contact": { "type": "string", "minLength": 5, "maxLength": 80 },
+        "utr": { "type": "string", "pattern": "^[0-9]{12}$" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "userId", "tourney_id", "tourney_title", "mode", "team_name", "players", "contact", "utr", "createdAt"]
+    },
+    "PromotionApplication": {
+      "title": "PromotionApplication",
+      "description": "Private channel/brand promotion request containing contact and UPI UTR PII.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "brand_name": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "category": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "target_url": { "type": "string", "minLength": 1, "maxLength": 500 },
+        "tagline": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "image_url": { "type": "string", "maxLength": 200000 },
+        "txn_id": { "type": "string", "pattern": "^[0-9]{12}$" },
+        "contact": { "type": "string", "minLength": 5, "maxLength": 80 },
+        "status": { "type": "string", "enum": ["pending", "approved", "rejected"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "userId", "brand_name", "category", "target_url", "tagline", "txn_id", "contact", "status", "createdAt", "updatedAt"]
+    },
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private authenticated user account profile containing email PII.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "email": { "type": "string", "format": "email", "maxLength": 160 },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "photoURL": { "type": "string", "maxLength": 500 },
+        "role": { "type": "string", "enum": ["player", "admin"] },
+        "following": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "displayName", "role", "following", "createdAt", "updatedAt"]
+    },
+    "AdminRecord": {
+      "title": "AdminRecord",
+      "description": "Trusted admin role assignment document.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "email": { "type": "string", "format": "email", "maxLength": 160 },
+        "grantedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "grantedAt"]
+    }
+  },
+  "firestore": {
+    "/app_settings/{settingId}": {
+      "schema": { "$ref": "#/entities/AppSettings" },
+      "description": "Singleton global app settings document (id='global')."
+    },
+    "/tournaments/{tournamentId}": {
+      "schema": { "$ref": "#/entities/Tournament" },
+      "description": "Active esports tournaments."
+    },
+    "/leaderboard/{entryId}": {
+      "schema": { "$ref": "#/entities/LeaderboardEntry" },
+      "description": "Hall of Fame tournament champions."
+    },
+    "/media_items/{mediaId}": {
+      "schema": { "$ref": "#/entities/MediaItem" },
+      "description": "Admin-curated videos and shorts."
+    },
+    "/gear_store/{gearId}": {
+      "schema": { "$ref": "#/entities/GearItem" },
+      "description": "Official gaming gear store listings."
+    },
+    "/carousel_promos/{promoId}": {
+      "schema": { "$ref": "#/entities/CarouselPromo" },
+      "description": "Featured partner promotion carousel cards."
+    },
+    "/live_chat_messages/{messageId}": {
+      "schema": { "$ref": "#/entities/LiveChatMessage" },
+      "description": "Live arena community chat messages."
+    },
+    "/tournament_registrations/{regId}": {
+      "schema": { "$ref": "#/entities/TournamentRegistration" },
+      "description": "Private tournament registrations scoped to owner or admin."
+    },
+    "/promotion_applications/{appId}": {
+      "schema": { "$ref": "#/entities/PromotionApplication" },
+      "description": "Private promotion applications scoped to owner or admin."
+    },
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private user profile documents scoped to owner or admin."
+    },
+    "/admins/{userId}": {
+      "schema": { "$ref": "#/entities/AdminRecord" },
+      "description": "Admin RBAC lookup documents."
+    }
+  }
+}
