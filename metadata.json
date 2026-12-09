@@ -1,5 +1,8 @@
 {
   "name": "Nur PlayZ",
   "description": "Official Esports & Creator Hub for Nur PlayZ.",
-  "requestFramePermissions": []
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
 }
