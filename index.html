@@ -4,13 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Nur PlayZ — Official Esports & Creator Hub</title>
-  <meta name="theme-color" content="#6200ee" />
-  <meta name="mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-title" content="Nur PlayZ" />
-  <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" />
-  <link rel="apple-touch-icon" href="./icon-192.png" />
-  <link rel="manifest" href="./manifest.json" />
+  <meta name="description" content="Official Esports & Creator Hub for Nur PlayZ." />
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -2912,14 +2906,6 @@
       checkOAuthCallbackSession();
       syncAllFromSupabase(false);
     })();
-
-    if ('serviceWorker' in navigator) {
-      window.addEventListener('load', () => {
-        navigator.serviceWorker.register('./sw.js')
-          .then((reg) => console.log('Nur PlayZ SW registered:', reg.scope))
-          .catch((err) => console.error('Nur PlayZ SW failed:', err));
-      });
-    }
   </script>
 </body>
 </html>
